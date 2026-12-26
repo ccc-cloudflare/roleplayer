@@ -1,10 +1,11 @@
 // roleplayer：AI 角色扮演語音聊天。同一份程式跑 Cloudflare Workers 與 rucloud。
 // 只用兩邊都有的東西：Workers Assets（ASSETS）+ secret env。
-// Secrets（不要寫進 wrangler.jsonc）：
-//   AI_API_KEY    必填，OpenAI 相容端點的 key（例如 NVIDIA）
-//   AI_BASE_URL   選填，預設 https://integrate.api.nvidia.com/v1
-//   AI_MODEL      選填，預設 z-ai/glm-5.3-flash
-//   ACCESS_CODE   選填，設定後 /api/chat 需要 X-Access-Code 標頭（公開部署防濫用）
+// 使用者自填 key（BYOK）：前端設定各家廠商的 OpenAI 相容端點與 API key，
+// key 只隨請求送來轉發給廠商，伺服器不保存。記不記在瀏覽器由使用者選。
+// Secrets（選填，站方共用 key）：
+//   AI_API_KEY / AI_BASE_URL / AI_MODEL   站方預設模型
+//   ACCESS_CODE   設定後站方 key 需要 X-Access-Code 標頭才可用（防濫用）；
+//                 使用者自填 key 時不需要存取代碼。
 
 const DEFAULT_BASE = "https://integrate.api.nvidia.com/v1";
 const DEFAULT_MODEL = "z-ai/glm-5.3-flash";
@@ -31,19 +32,45 @@ export function systemPrompt(character) {
   ].join("\n");
 }
 
+const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|\[?::1\]?$)/i;
+
+export function resolveAi(body, request, env) {
+  const ai = body?.ai || {};
+  const userKey = typeof ai.apiKey === "string" ? ai.apiKey.trim() : "";
+  if (userKey) {
+    let base;
+    try {
+      base = new URL(String(ai.baseUrl || DEFAULT_BASE));
+    } catch {
+      return { error: "API 網址格式不對" };
+    }
+    if (base.protocol !== "https:" || BLOCKED_HOSTS.test(base.hostname)) {
+      return { error: "API 網址必須是公開的 https 端點" };
+    }
+    return {
+      key: userKey,
+      base: base.href.replace(/\/+$/, ""),
+      model: String(ai.model || DEFAULT_MODEL).slice(0, 120),
+    };
+  }
+  if (env.AI_API_KEY) {
+    if (env.ACCESS_CODE && request.headers.get("x-access-code") !== env.ACCESS_CODE) {
+      return { error: "請先在設定填入你的 API key", code: "need_key" };
+    }
+    return { key: env.AI_API_KEY, base: (env.AI_BASE_URL || DEFAULT_BASE).replace(/\/+$/, ""), model: env.AI_MODEL || DEFAULT_MODEL };
+  }
+  return { error: "請先在設定填入你的 API key", code: "need_key" };
+}
+
 export async function handleChat(request, env) {
-  if (env.ACCESS_CODE && request.headers.get("x-access-code") !== env.ACCESS_CODE) {
-    return json({ error: "需要正確的存取代碼" }, 401);
-  }
-  if (!env.AI_API_KEY) {
-    return json({ error: "尚未設定 AI_API_KEY secret" }, 503);
-  }
   let body;
   try {
     body = await request.json();
   } catch {
     return json({ error: "body 要是 JSON" }, 400);
   }
+  const ai = resolveAi(body, request, env);
+  if (ai.error) return json({ error: ai.error, code: ai.code }, ai.code === "need_key" ? 401 : 400);
   const history = Array.isArray(body.messages) ? body.messages : [];
   const messages = history
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -53,15 +80,14 @@ export async function handleChat(request, env) {
     return json({ error: "messages 最後一則要是使用者訊息" }, 400);
   }
 
-  const base = (env.AI_BASE_URL || DEFAULT_BASE).replace(/\/+$/, "");
-  const upstream = await fetch(`${base}/chat/completions`, {
+  const upstream = await fetch(`${ai.base}/chat/completions`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${env.AI_API_KEY}`,
+      authorization: `Bearer ${ai.key}`,
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: env.AI_MODEL || DEFAULT_MODEL,
+      model: ai.model,
       messages: [{ role: "system", content: systemPrompt(body.character) }, ...messages],
       stream: true,
       temperature: 0.9,
@@ -109,7 +135,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/health") {
-      return json({ ok: true, ai: Boolean(env.AI_API_KEY), model: env.AI_MODEL || DEFAULT_MODEL, accessCode: Boolean(env.ACCESS_CODE) });
+      return json({ ok: true, byok: true, serverAi: Boolean(env.AI_API_KEY), model: env.AI_MODEL || DEFAULT_MODEL });
     }
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);

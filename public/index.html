@@ -43,6 +43,7 @@
   <h1>🎭 roleplayer</h1>
   <div class="sp"></div>
   <select id="character" aria-label="選擇角色"></select>
+  <button class="round" id="settings" title="AI 設定（填 API key）" style="width:38px;height:38px;font-size:17px">⚙️</button>
   <button class="round" id="edit" title="自訂角色" style="width:38px;height:38px;font-size:17px">✏️</button>
   <button class="round" id="clear" title="清除對話" style="width:38px;height:38px;font-size:17px">🗑️</button>
 </header>
@@ -59,10 +60,28 @@
   <label>名字</label><input id="c-name" maxlength="40">
   <label>個性與背景（persona）</label><textarea id="c-persona" rows="5"></textarea>
   <label>開場白</label><input id="c-opening">
-  <label>存取代碼（站方有設定時才需要）</label><input id="c-code" type="password">
   <div class="row">
     <button id="c-cancel">取消</button>
     <button id="c-save" class="primary">儲存並開始</button>
+  </div>
+</dialog>
+
+<dialog id="ai-settings">
+  <strong>AI 設定</strong>
+  <label>廠商</label>
+  <select id="ai-provider" style="width:100%;padding:9px;border-radius:10px"></select>
+  <label>API 網址（OpenAI 相容）</label><input id="ai-base" placeholder="https://…/v1">
+  <label>模型</label><input id="ai-model">
+  <label>API key</label><input id="ai-key" type="password" placeholder="貼上你的 key" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">
+    <input type="checkbox" id="ai-remember" style="width:auto">
+    記在這台瀏覽器，下次直接用（不勾：只記到關閉分頁，每次重新輸入）
+  </label>
+  <p style="color:var(--muted);font-size:12px;line-height:1.5">key 只存在你的瀏覽器，聊天時經本站轉發給廠商，伺服器不保存。</p>
+  <div class="row">
+    <button id="ai-clear">清除 key</button>
+    <button id="ai-cancel">取消</button>
+    <button id="ai-save" class="primary">儲存</button>
   </div>
 </dialog>
 
@@ -135,19 +154,14 @@ async function send(text) {
   try {
     const res = await fetch("/api/chat", {
       method:"POST",
-      headers:{ "content-type":"application/json", "x-access-code": localStorage.getItem("roleplayer-code") || "" },
-      body: JSON.stringify({ character:{ name:current.name, persona:current.persona }, messages:history }),
+      headers:{ "content-type":"application/json" },
+      body: JSON.stringify({ character:{ name:current.name, persona:current.persona }, messages:history, ai: aiConfig || undefined }),
     });
     if (res.status === 401) {
-      const code = prompt("請輸入存取代碼（你設定在 secret/roleplayer.env 的 ACCESS_CODE）：");
-      if (code) {
-        localStorage.setItem("roleplayer-code", code.trim());
-        busy = false;
-        history.pop(); saveHistory();
-        bubble.remove(); meBubble.remove();
-        return send(text);
-      }
-      throw new Error("需要正確的存取代碼");
+      bubble.textContent = "還沒設定 API key，填好就能聊了";
+      openAiSettings();
+      setStatus("");
+      return;
     }
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
@@ -239,7 +253,6 @@ $("#edit").onclick = () => {
   $("#c-name").value = c?.name || "";
   $("#c-persona").value = c?.persona || "";
   $("#c-opening").value = c?.opening || "";
-  $("#c-code").value = localStorage.getItem("roleplayer-code") || "";
   $("#editor").showModal();
 };
 $("#c-cancel").onclick = () => $("#editor").close();
@@ -248,12 +261,113 @@ $("#c-save").onclick = () => {
               persona: $("#c-persona").value.trim() || "友善、好奇，喜歡聊天。",
               opening: $("#c-opening").value.trim() || "你好，我們開始聊天吧！" };
   localStorage.setItem("roleplayer-custom", JSON.stringify(c));
-  localStorage.setItem("roleplayer-code", $("#c-code").value.trim());
   characters = [...BUILTIN, { id:"custom", emoji:"✨", ...c }];
   current = characters[characters.length - 1];
   localStorage.setItem("roleplayer-current", "custom");
-  renderCharacters(); loadHistory();
+  
+// --- AI 設定（BYOK）：使用者自填各家廠商 key ---
+const PROVIDERS = [
+  { id:"nvidia", name:"NVIDIA NIM", base:"https://integrate.api.nvidia.com/v1", model:"z-ai/glm-5.3-flash" },
+  { id:"openai", name:"OpenAI", base:"https://api.openai.com/v1", model:"gpt-4o-mini" },
+  { id:"deepseek", name:"DeepSeek", base:"https://api.deepseek.com/v1", model:"deepseek-chat" },
+  { id:"gemini", name:"Google Gemini", base:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-2.0-flash" },
+  { id:"openrouter", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini" },
+  { id:"xai", name:"xAI Grok", base:"https://api.x.ai/v1", model:"grok-3-mini" },
+  { id:"groq", name:"Groq", base:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
+  { id:"minimax", name:"MiniMax", base:"https://api.minimaxi.com/v1", model:"MiniMax-M2.5" },
+  { id:"custom", name:"自訂（OpenAI 相容）", base:"", model:"" },
+];
+function loadAi() {
+  try {
+    return JSON.parse(localStorage.getItem("roleplayer-ai") || sessionStorage.getItem("roleplayer-ai") || "null");
+  } catch { return null; }
+}
+let aiConfig = loadAi();
+const aiSel = $("#ai-provider");
+aiSel.innerHTML = PROVIDERS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+aiSel.onchange = () => {
+  const p = PROVIDERS.find(x => x.id === aiSel.value);
+  if (p && p.id !== "custom") { $("#ai-base").value = p.base; $("#ai-model").value = p.model; }
+};
+function openAiSettings() {
+  const c = aiConfig || PROVIDERS[0];
+  aiSel.value = PROVIDERS.some(p => p.id === c.provider) ? c.provider : "custom";
+  $("#ai-base").value = c.baseUrl || c.base || "";
+  $("#ai-model").value = c.model || "";
+  $("#ai-key").value = c.apiKey || "";
+  $("#ai-remember").checked = Boolean(localStorage.getItem("roleplayer-ai"));
+  $("#ai-settings").showModal();
+}
+$("#settings").onclick = openAiSettings;
+$("#ai-cancel").onclick = () => $("#ai-settings").close();
+$("#ai-clear").onclick = () => {
+  aiConfig = null;
+  localStorage.removeItem("roleplayer-ai"); sessionStorage.removeItem("roleplayer-ai");
+  $("#ai-key").value = ""; setStatus("API key 已清除");
+};
+$("#ai-save").onclick = () => {
+  aiConfig = { provider: aiSel.value, baseUrl: $("#ai-base").value.trim(),
+               model: $("#ai-model").value.trim(), apiKey: $("#ai-key").value.trim() };
+  const remember = $("#ai-remember").checked;
+  (remember ? localStorage : sessionStorage).setItem("roleplayer-ai", JSON.stringify(aiConfig));
+  (remember ? sessionStorage : localStorage).removeItem("roleplayer-ai");
+  $("#ai-settings").close();
+  setStatus(aiConfig.apiKey ? "AI 設定已儲存，可以開始聊天" : "還沒填 API key");
+};
+
+renderCharacters(); loadHistory();
   $("#editor").close();
+};
+
+
+// --- AI 設定（BYOK）：使用者自填各家廠商 key ---
+const PROVIDERS = [
+  { id:"nvidia", name:"NVIDIA NIM", base:"https://integrate.api.nvidia.com/v1", model:"z-ai/glm-5.3-flash" },
+  { id:"openai", name:"OpenAI", base:"https://api.openai.com/v1", model:"gpt-4o-mini" },
+  { id:"deepseek", name:"DeepSeek", base:"https://api.deepseek.com/v1", model:"deepseek-chat" },
+  { id:"gemini", name:"Google Gemini", base:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-2.0-flash" },
+  { id:"openrouter", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini" },
+  { id:"xai", name:"xAI Grok", base:"https://api.x.ai/v1", model:"grok-3-mini" },
+  { id:"groq", name:"Groq", base:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile" },
+  { id:"minimax", name:"MiniMax", base:"https://api.minimaxi.com/v1", model:"MiniMax-M2.5" },
+  { id:"custom", name:"自訂（OpenAI 相容）", base:"", model:"" },
+];
+function loadAi() {
+  try {
+    return JSON.parse(localStorage.getItem("roleplayer-ai") || sessionStorage.getItem("roleplayer-ai") || "null");
+  } catch { return null; }
+}
+let aiConfig = loadAi();
+const aiSel = $("#ai-provider");
+aiSel.innerHTML = PROVIDERS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+aiSel.onchange = () => {
+  const p = PROVIDERS.find(x => x.id === aiSel.value);
+  if (p && p.id !== "custom") { $("#ai-base").value = p.base; $("#ai-model").value = p.model; }
+};
+function openAiSettings() {
+  const c = aiConfig || PROVIDERS[0];
+  aiSel.value = PROVIDERS.some(p => p.id === c.provider) ? c.provider : "custom";
+  $("#ai-base").value = c.baseUrl || c.base || "";
+  $("#ai-model").value = c.model || "";
+  $("#ai-key").value = c.apiKey || "";
+  $("#ai-remember").checked = Boolean(localStorage.getItem("roleplayer-ai"));
+  $("#ai-settings").showModal();
+}
+$("#settings").onclick = openAiSettings;
+$("#ai-cancel").onclick = () => $("#ai-settings").close();
+$("#ai-clear").onclick = () => {
+  aiConfig = null;
+  localStorage.removeItem("roleplayer-ai"); sessionStorage.removeItem("roleplayer-ai");
+  $("#ai-key").value = ""; setStatus("API key 已清除");
+};
+$("#ai-save").onclick = () => {
+  aiConfig = { provider: aiSel.value, baseUrl: $("#ai-base").value.trim(),
+               model: $("#ai-model").value.trim(), apiKey: $("#ai-key").value.trim() };
+  const remember = $("#ai-remember").checked;
+  (remember ? localStorage : sessionStorage).setItem("roleplayer-ai", JSON.stringify(aiConfig));
+  (remember ? sessionStorage : localStorage).removeItem("roleplayer-ai");
+  $("#ai-settings").close();
+  setStatus(aiConfig.apiKey ? "AI 設定已儲存，可以開始聊天" : "還沒填 API key");
 };
 
 renderCharacters(); loadHistory();
