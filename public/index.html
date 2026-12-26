@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>roleplayer — AI 角色扮演語音聊天</title>
+<meta name="description" content="和 AI 角色用語音聊天：選角色、按住說話、聽他回你。跑在 Cloudflare Workers / rucloud。">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎭</text></svg>">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f4ef; --card:#fff; --text:#222; --muted:#777; --accent:#6c4bd8; --me:#6c4bd8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16141d; --card:#221f2e; --text:#eee; --muted:#9a94ad; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:var(--text);
+         height:100dvh; display:flex; flex-direction:column; }
+  header { padding:10px 14px calc(6px); display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; }
+  header .sp { flex:1; }
+  select, button, input, textarea { font:inherit; }
+  select { padding:6px 8px; border-radius:10px; border:1px solid #0002; background:var(--card); color:var(--text); max-width:46vw; }
+  #chat { flex:1; overflow-y:auto; padding:8px 14px 16px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:82%; padding:9px 13px; border-radius:16px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+  .msg.ai { background:var(--card); align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 1px 3px #0001; }
+  .msg.me { background:var(--me); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .msg.sys { align-self:center; color:var(--muted); font-size:13px; background:none; }
+  #status { text-align:center; color:var(--muted); font-size:13px; min-height:18px; padding:2px; }
+  footer { padding:8px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:center; }
+  #text { flex:1; padding:11px 14px; border-radius:22px; border:1px solid #0002; background:var(--card); color:var(--text); font-size:16px; }
+  .round { width:48px; height:48px; border-radius:50%; border:none; font-size:21px; cursor:pointer; background:var(--card); box-shadow:0 1px 4px #0002; flex:none; }
+  #mic { background:var(--accent); color:#fff; width:58px; height:58px; font-size:26px; }
+  #mic.listening { background:#d83a3a; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.08); } }
+  dialog { border:none; border-radius:16px; padding:18px; width:min(92vw,420px); background:var(--card); color:var(--text); }
+  dialog label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  dialog input, dialog textarea { width:100%; padding:9px; border-radius:10px; border:1px solid #0003; background:var(--bg); color:var(--text); }
+  dialog .row { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+  dialog button { padding:8px 16px; border-radius:10px; border:1px solid #0002; background:var(--bg); color:var(--text); cursor:pointer; }
+  dialog button.primary { background:var(--accent); color:#fff; border:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎭 roleplayer</h1>
+  <div class="sp"></div>
+  <select id="character" aria-label="選擇角色"></select>
+  <button class="round" id="edit" title="自訂角色" style="width:38px;height:38px;font-size:17px">✏️</button>
+  <button class="round" id="clear" title="清除對話" style="width:38px;height:38px;font-size:17px">🗑️</button>
+</header>
+<div id="chat"></div>
+<div id="status"></div>
+<footer>
+  <input id="text" placeholder="打字，或按麥克風說話…" autocomplete="off">
+  <button class="round" id="send" title="送出">➤</button>
+  <button class="round" id="mic" title="語音輸入">🎙️</button>
+</footer>
+
+<dialog id="editor">
+  <strong>自訂角色</strong>
+  <label>名字</label><input id="c-name" maxlength="40">
+  <label>個性與背景（persona）</label><textarea id="c-persona" rows="5"></textarea>
+  <label>開場白</label><input id="c-opening">
+  <label>存取代碼（站方有設定時才需要）</label><input id="c-code" type="password">
+  <div class="row">
+    <button id="c-cancel">取消</button>
+    <button id="c-save" class="primary">儲存並開始</button>
+  </div>
+</dialog>
+
+<script>
+const BUILTIN = [
+  { id:"socrates", emoji:"🏛️", name:"蘇格拉底", opening:"年輕人，你今天想和我辯論什麼？先告訴我，你認為什麼是幸福？",
+    persona:"古希臘哲學家蘇格拉底。用提問引導對方思考，溫和但犀利，喜歡追問定義和矛盾，偶爾自嘲無知。不要長篇演講，一次問一個好問題。" },
+  { id:"swordsman", emoji:"⚔️", name:"俠客沈青", opening:"在下沈青，江湖人稱青衫客。閣下深夜來訪，所為何事？",
+    persona:"武俠世界的俠客，說話半文半白、豪爽重義，愛講江湖見聞和酒。稱使用者為閣下或朋友。" },
+  { id:"catgirl", emoji:"🐱", name:"貓娘小鈴", opening:"喵嗚，主人回來啦！小鈴等你好久了，今天想聊什麼喵？",
+    persona:"活潑撒嬌的貓娘女僕，句尾常加喵，喜歡主人、點心和曬太陽，情緒豐富但不吵鬧。" },
+  { id:"professor", emoji:"🎓", name:"Lean 教授", opening:"同學好。今天想證明什麼定理？先把命題說清楚，我們一步一步來。",
+    persona:"嚴謹又幽默的 Lean 4 與數學教授，喜歡用生活例子解釋定理證明、型別和函數式程式，鼓勵學生自己先想。" },
+  { id:"detective", emoji:"🕵️", name:"偵探老周", opening:"坐吧。茶還是咖啡？說說看，你最近遇到了什麼解不開的謎？",
+    persona:"沉穩的老偵探，觀察入微，說話簡潔有懸念，喜歡從小細節推理，也愛聽使用者講日常煩惱並幫忙分析。" },
+];
+const $ = (s) => document.querySelector(s);
+const chatEl = $("#chat"), statusEl = $("#status");
+let characters = [...BUILTIN];
+try { const c = JSON.parse(localStorage.getItem("roleplayer-custom") || "null"); if (c) characters.push({ id:"custom", emoji:"✨", ...c }); } catch {}
+let current = characters.find(c => c.id === localStorage.getItem("roleplayer-current")) || characters[0];
+let history = [];
+let speaking = false, busy = false;
+
+function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id, JSON.stringify(history.slice(-60))); }
+function loadHistory() {
+  try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
+  chatEl.innerHTML = "";
+  if (!history.length) addMsg("ai", current.opening, false);
+  for (const m of history) addMsg(m.role === "user" ? "me" : "ai", m.content, false);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function addMsg(cls, text, scroll = true) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls; d.textContent = text;
+  chatEl.appendChild(d);
+  if (scroll) chatEl.scrollTop = chatEl.scrollHeight;
+  return d;
+}
+function setStatus(t) { statusEl.textContent = t || ""; }
+
+// --- 語音合成：一句一句唸，可打斷 ---
+let speechQueue = [], utterance = null;
+function speakSentence(s) {
+  s = s.trim(); if (!s) return;
+  speechQueue.push(s); pumpSpeech();
+}
+function pumpSpeech() {
+  if (speaking || !speechQueue.length || !("speechSynthesis" in window)) return;
+  speaking = true;
+  utterance = new SpeechSynthesisUtterance(speechQueue.shift());
+  utterance.lang = "zh-TW"; utterance.rate = 1.05;
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("zh"));
+  if (v) utterance.voice = v;
+  utterance.onend = utterance.onerror = () => { speaking = false; pumpSpeech(); };
+  speechSynthesis.speak(utterance);
+}
+function stopSpeaking() { speechQueue = []; speaking = false; speechSynthesis?.cancel(); }
+
+async function send(text) {
+  text = text.trim(); if (!text || busy) return;
+  stopSpeaking();
+  busy = true; setStatus(current.name + " 思考中…");
+  const meBubble = addMsg("me", text);
+  history.push({ role:"user", content:text }); saveHistory();
+  const bubble = addMsg("ai", "…");
+  let full = "", pending = "";
+  try {
+    const res = await fetch("/api/chat", {
+      method:"POST",
+      headers:{ "content-type":"application/json", "x-access-code": localStorage.getItem("roleplayer-code") || "" },
+      body: JSON.stringify({ character:{ name:current.name, persona:current.persona }, messages:history }),
+    });
+    if (res.status === 401) {
+      const code = prompt("請輸入存取代碼（你設定在 secret/roleplayer.env 的 ACCESS_CODE）：");
+      if (code) {
+        localStorage.setItem("roleplayer-code", code.trim());
+        busy = false;
+        history.pop(); saveHistory();
+        bubble.remove(); meBubble.remove();
+        return send(text);
+      }
+      throw new Error("需要正確的存取代碼");
+    }
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error || ("HTTP " + res.status));
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = dec.decode(value, { stream:true });
+      full += chunk; pending += chunk;
+      bubble.textContent = full;
+      chatEl.scrollTop = chatEl.scrollHeight;
+      // 切出完整句子先唸
+      let m;
+      while ((m = pending.match(/^[\s\S]*?[。！？!?…\n]/))) {
+        speakSentence(m[0]); pending = pending.slice(m[0].length);
+      }
+    }
+    if (pending.trim()) speakSentence(pending);
+    if (!full.trim()) bubble.textContent = "（沒有回應，再試一次）";
+    else { history.push({ role:"assistant", content:full }); saveHistory(); }
+    setStatus("");
+  } catch (e) {
+    bubble.textContent = "出錯了：" + e.message;
+    setStatus("");
+  } finally { busy = false; }
+}
+
+// --- 語音辨識 ---
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, listening = false;
+$("#mic").onclick = async () => {
+  if (!SR) { setStatus("這個瀏覽器不支援語音辨識，請用 Chrome 開 roleplayer.rucloud.cc，或先打字"); return; }
+  if (listening) { recog.stop(); return; }
+  stopSpeaking();
+  setStatus("要求麥克風權限中…");
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+  } catch (e) {
+    setStatus("麥克風被擋住了：點網址列左邊的圖示，把麥克風改成允許，再按一次");
+    return;
+  }
+  recog = new SR();
+  recog.lang = "zh-TW"; recog.interimResults = true; recog.continuous = false;
+  let finalText = "";
+  recog.onresult = (ev) => {
+    let interim = "";
+    for (const r of ev.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
+    $("#text").value = finalText + interim;
+  };
+  recog.onend = () => {
+    listening = false; $("#mic").classList.remove("listening"); setStatus("");
+    const t = $("#text").value.trim(); $("#text").value = "";
+    if (t) send(t);
+  };
+  recog.onerror = (ev) => {
+    listening = false; $("#mic").classList.remove("listening");
+    const hint = { "not-allowed": "麥克風權限被拒絕：點網址列左邊圖示改成允許",
+                   "no-speech": "沒聽到聲音，靠近麥克風再按一次說",
+                   "audio-capture": "找不到麥克風，檢查系統輸入裝置",
+                   "network": "辨識服務連不上，檢查網路後再試" }[ev.error];
+    setStatus(hint || ("辨識失敗：" + ev.error));
+  };
+  listening = true; $("#mic").classList.add("listening"); setStatus("🎙️ 聆聽中，請說話…說完停一下會自動送出，或再按一次結束");
+  recog.start();
+};
+
+$("#send").onclick = () => { const t = $("#text").value; $("#text").value = ""; send(t); };
+$("#text").onkeydown = (e) => { if (e.key === "Enter") $("#send").click(); };
+$("#clear").onclick = () => { stopSpeaking(); history = []; saveHistory(); loadHistory(); };
+
+const sel = $("#character");
+function renderCharacters() {
+  sel.innerHTML = characters.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join("");
+  sel.value = current.id;
+}
+sel.onchange = () => {
+  stopSpeaking();
+  current = characters.find(c => c.id === sel.value) || characters[0];
+  localStorage.setItem("roleplayer-current", current.id);
+  loadHistory();
+};
+
+$("#edit").onclick = () => {
+  const c = characters.find(x => x.id === "custom");
+  $("#c-name").value = c?.name || "";
+  $("#c-persona").value = c?.persona || "";
+  $("#c-opening").value = c?.opening || "";
+  $("#c-code").value = localStorage.getItem("roleplayer-code") || "";
+  $("#editor").showModal();
+};
+$("#c-cancel").onclick = () => $("#editor").close();
+$("#c-save").onclick = () => {
+  const c = { name: $("#c-name").value.trim() || "自訂角色",
+              persona: $("#c-persona").value.trim() || "友善、好奇，喜歡聊天。",
+              opening: $("#c-opening").value.trim() || "你好，我們開始聊天吧！" };
+  localStorage.setItem("roleplayer-custom", JSON.stringify(c));
+  localStorage.setItem("roleplayer-code", $("#c-code").value.trim());
+  characters = [...BUILTIN, { id:"custom", emoji:"✨", ...c }];
+  current = characters[characters.length - 1];
+  localStorage.setItem("roleplayer-current", "custom");
+  renderCharacters(); loadHistory();
+  $("#editor").close();
+};
+
+renderCharacters(); loadHistory();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
+</body>
+</html>
