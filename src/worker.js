@@ -319,7 +319,7 @@ async function handleTts(request) {
     return new Response(await edgeTts(text, voice, rate, pitch), { headers: { "content-type": "audio/mpeg", "x-tts": "edge" } });
   } catch (e) {
     try {
-      return new Response(await googleTts(text), { headers: { "content-type": "audio/mpeg", "x-tts": "google" } });
+      return new Response(await googleTts(text), { headers: { "content-type": "audio/mpeg", "x-tts": "google", "x-tts-error": e.message.slice(0,100) } });
     } catch { return json({ error: "雲端 TTS 失敗：" + e.message }, 502); }
   }
 }
