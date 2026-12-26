@@ -199,9 +199,10 @@ $("#mic").onclick = async () => {
     $("#text").value = finalText + interim;
   };
   recog.onend = () => {
-    listening = false; $("#mic").classList.remove("listening"); setStatus("");
-    const t = $("#text").value.trim(); $("#text").value = "";
-    if (t) send(t);
+    listening = false; $("#mic").classList.remove("listening");
+    const t = $("#text").value.trim();
+    setStatus(t ? "辨識完成，檢查文字後按 ➤ 送出（可先修改）" : "");
+    $("#text").focus();
   };
   recog.onerror = (ev) => {
     listening = false; $("#mic").classList.remove("listening");
@@ -211,7 +212,7 @@ $("#mic").onclick = async () => {
                    "network": "辨識服務連不上，檢查網路後再試" }[ev.error];
     setStatus(hint || ("辨識失敗：" + ev.error));
   };
-  listening = true; $("#mic").classList.add("listening"); setStatus("🎙️ 聆聽中，請說話…說完停一下會自動送出，或再按一次結束");
+  listening = true; $("#mic").classList.add("listening"); setStatus("🎙️ 聆聽中，請說話…說完停一下，文字會放進輸入框");
   recog.start();
 };
 
