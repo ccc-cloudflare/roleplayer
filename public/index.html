@@ -422,7 +422,7 @@ function renderCharacters() {
   catSel.innerHTML = `<option value="">分類</option>` + CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");
   catSel.value = catOf(current);
   const list = characters.filter(CATS.find(([l]) => l === (catSel.value||catOf(current)))[1]);
-  sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  sel.innerHTML = `<option value="">AI 角色</option>` + list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
