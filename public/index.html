@@ -60,7 +60,7 @@
   
   <div class="sp"></div>
   <div class="sp"></div>
-  <span id="current-name" style="font-weight:bold"></span>
+  <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
   <button class="round" id="settings" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" title="劇本">🎬</button><button class="round" id="help-btn" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="conv-list" title="對話列表">💬</button><button class="round" id="export-history" title="聊天記錄 markdown（剪貼／下載）">📋</button>
@@ -71,8 +71,6 @@
 <h2 style="font-size:42px;margin:8px 0">roleplayer</h2>
 <p style="color:#888;font-size:18px;margin:0 0 32px">AI 角色即時語音通話</p>
 <div style="background:var(--card,#fff);border-radius:20px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.08);display:grid;gap:14px">
-<select id="category" aria-label="選擇類別" style="padding:14px;border-radius:12px;font-size:17px;width:100%"></select>
-<select id="character" aria-label="選擇角色" style="padding:14px;border-radius:12px;font-size:17px;width:100%"></select>
 <button id="go-chat" class="primary" style="padding:16px;border-radius:999px;font-size:18px">💬 開始對話</button>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
 <button id="go-scenarios" style="padding:14px;border-radius:999px;font-size:16px">🎬 劇本</button>
