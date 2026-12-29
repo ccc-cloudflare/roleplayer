@@ -533,7 +533,7 @@ $("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const
 $("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.emoji} ${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
 document.querySelectorAll(".conv-item").forEach(b=>b.onclick=()=>{switchCharacter(b.dataset.id);$("#conv-dialog").close();});
 $("#conv-dialog").showModal();translateMenus(localStorage.getItem("roleplayer-lang")||"zh-TW");};
-$("#conv-close").onclick=()=>$("#conv-dialog").close();
+
 $("#export-history").onclick = async () => {
   $("#history-text").value = historyMarkdown();
   $("#history-export").showModal();
