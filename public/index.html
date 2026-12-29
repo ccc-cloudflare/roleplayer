@@ -71,10 +71,9 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 <h2 style="font-size:42px;margin:8px 0">roleplayer</h2>
 <p style="color:#888;font-size:18px;margin:0 0 32px">AI 角色即時語音通話</p>
 <div style="background:var(--card,#fff);border-radius:20px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.08);display:grid;gap:14px">
-<button id="go-chat" class="primary" style="padding:16px;border-radius:999px;font-size:18px">💬 開始對話</button>
+<div style="display:flex;gap:12px"><button id="go-chat" class="primary" style="flex:1;padding:16px;border-radius:999px;font-size:18px">💬 開始對話</button><button id="go-conv" style="padding:8px;border-radius:999px;font-size:16px">💬 對話列表</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
 <div id="landing-scenarios" style="text-align:left;margin-top:16px"></div><button id="go-scenarios" style="display:none" style="padding:14px;border-radius:999px;font-size:16px">🎬 劇本</button>
-<button id="go-conv" style="padding:8px;border-radius:999px;font-size:16px">💬 對話列表</button>
 </div></div></div>
 <div id="chat" style="display:none"></div>
 <div id="status"></div>
