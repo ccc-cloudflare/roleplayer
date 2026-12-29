@@ -61,7 +61,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <div class="sp"></div>
   <div class="sp"></div>
   <select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select>
-  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 設定</option><option value="edit">✏️ 編輯</option><option value="conv">💬 對話列表</option><option value="export">📋 記錄</option><option value="clear">🗑️ 清除</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
+  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 設定</option><option value="edit">✏️ 編輯</option><option value="conv">🧑💬🤖 對話列表</option><option value="export">📋 記錄</option><option value="clear">🗑️ 清除</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" style="display:none" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" style="display:none" title="劇本">🎬</button><button class="round" id="help-btn" style="display:none" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="conv-list" style="display:none" title="對話列表">💬</button><button class="round" id="export-history" style="display:none" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" style="display:none" title="清除對話">🗑️</button>
@@ -71,7 +71,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 <h2 style="font-size:42px;margin:8px 0">roleplayer</h2>
 <p style="color:#888;font-size:18px;margin:0 0 32px">AI 角色即時語音通話</p>
 <div style="background:var(--card,#fff);border-radius:20px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.08);display:grid;gap:14px">
-<div style="display:flex;gap:12px"><button id="go-chat" class="primary" style="flex:1;padding:10px;border-radius:999px;font-size:16px">💬 開始對話</button><button id="go-conv" style="padding:8px;border-radius:999px;font-size:16px">💬 對話列表</button></div>
+<div style="display:flex;gap:12px"><button id="go-chat" class="primary" style="flex:1;padding:10px;border-radius:999px;font-size:16px">💬 開始對話</button><button id="go-conv" style="padding:8px;border-radius:999px;font-size:16px">🧑💬🤖 對話列表</button></div>
 <div id="landing-scenarios" style="text-align:left;margin-top:16px"></div><button id="go-scenarios" style="display:none" style="padding:14px;border-radius:999px;font-size:16px">🎬 劇本</button>
 </div></div>
 <div id="chat" style="display:none"></div>
@@ -155,7 +155,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   </div>
 </dialog>
 
-<dialog id="conv-dialog"><h3>💬 對話列表</h3><div id="conv-items"></div></dialog><dialog id="history-export">
+<dialog id="conv-dialog"><h3>🧑💬🤖 對話列表</h3><div id="conv-items"></div></dialog><dialog id="history-export">
   <strong>📋 聊天記錄 markdown</strong>
   <textarea id="history-text" rows="16" readonly style="font-family:monospace;font-size:13px;margin-top:10px"></textarea>
   <p id="history-msg" class="note"></p>
