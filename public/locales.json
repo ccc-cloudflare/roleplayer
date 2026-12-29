@@ -399,7 +399,11 @@
   "☰ 對話列表": "☰ 對話列表",
   "AI 角色即時語音通話": "AI 角色即時語音通話",
   "分類": "分類",
-  "角色": "角色"
+  "角色": "角色",
+  "✏️ 編輯": "✏️ 編輯",
+  "📋 記錄": "📋 記錄",
+  "🗑️ 清除": "🗑️ 清除",
+  "❓ 說明": "❓ 說明"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -801,7 +805,11 @@
   "☰ 對話列表": "☰ 对话列表",
   "AI 角色即時語音通話": "AI 角色即时语音通话",
   "分類": "分类",
-  "角色": "角色"
+  "角色": "角色",
+  "✏️ 編輯": "✏️ 编辑",
+  "📋 記錄": "📋 记录",
+  "🗑️ 清除": "🗑️ 清除",
+  "❓ 說明": "❓ 说明"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1203,7 +1211,11 @@
   "☰ 對話列表": "☰ Conversations",
   "AI 角色即時語音通話": "AI character live voice chat",
   "分類": "Category",
-  "角色": "Character"
+  "角色": "Character",
+  "✏️ 編輯": "✏️ Edit",
+  "📋 記錄": "📋 History",
+  "🗑️ 清除": "🗑️ Clear",
+  "❓ 說明": "❓ Help"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -1330,7 +1342,7 @@
   "人資": "RH",
   "男下屬": "Subordonné homme",
   "地理老師": "Prof de géographie",
-  "⚙️ 設定": "⚙️ Paramètres",
+  "⚙️ 設定": "⚙️ Réglages",
   "談判": "Négociation",
   "职业": "Métiers",
   "中文寫作": "Écriture chinoise",
@@ -1605,6 +1617,10 @@
   "☰ 對話列表": "☰ Conversations",
   "AI 角色即時語音通話": "Chat vocal IA en direct",
   "分類": "Catégorie",
-  "角色": "Personnage"
+  "角色": "Personnage",
+  "✏️ 編輯": "✏️ Modifier",
+  "📋 記錄": "📋 Historique",
+  "🗑️ 清除": "🗑️ Effacer",
+  "❓ 說明": "❓ Aide"
  }
 }
