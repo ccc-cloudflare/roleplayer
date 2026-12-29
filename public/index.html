@@ -607,8 +607,10 @@ $("#send").onclick = sendText;
 
 // 📊 角色屬性：好感度/元氣值/情緒值
 function getAttrs(id) {
-  try { return { affection: 60, energy: 70, mood: 70, libido: 50, mbti: "", persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
-  catch { return { affection: 60, energy: 70, mood: 70, libido: 50, mbti: "", persona: "" }; }
+  const c=characters.find(x=>x.id===id);const cat=c?catOf(c):"男女";
+  const def={"男女":{affection:80,energy:70,mood:80,libido:70},"老師":{affection:60,energy:70,mood:70,libido:10},"專家":{affection:50,energy:60,mood:60,libido:10},"家人":{affection:80,energy:60,mood:70,libido:5},"公司":{affection:50,energy:60,mood:60,libido:20},"生活":{affection:60,energy:70,mood:70,libido:30},"政治":{affection:40,energy:70,mood:50,libido:10},"個性":{affection:60,energy:70,mood:70,libido:40},"職業":{affection:50,energy:60,mood:60,libido:30},"自訂":{affection:60,energy:70,mood:70,libido:50}}[cat]||{affection:60,energy:70,mood:70,libido:50};
+  try { return { ...def, mbti: "", persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
+  catch { return { ...def, mbti: "", persona: "" }; }
 }
 function attrsPrompt() {
   const a = getAttrs(current.id);
