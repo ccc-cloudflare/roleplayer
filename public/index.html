@@ -430,7 +430,7 @@ function renderCharacters() {
 }
 let applyingHash=false;
 function setHashState(page){if(applyingHash)return;const h="#"+page+"/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"");if(location.hash!==h)location.hash=h.slice(1);}
-function switchCharacter(id) { if(typeof showPage==="function")showPage("chat");
+function switchCharacter(id) {if(typeof stopLive==="function")stopLive(); if(typeof showPage==="function")showPage("chat");
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
@@ -516,7 +516,7 @@ function historyMarkdown() {
 }
 
 
-function showPage(page){$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="chat"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";}
+function showPage(page){if(page!=="chat"&&typeof stopLive==="function")stopLive();$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="chat"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";}
 $("#go-chat").onclick=()=>{switchCharacter(current.id);const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));if(sc){history.push({role:"system",content:`🎬 劇本開始：${sc.name} — ${sc.text}`});saveHistory();loadHistory();}};
 $("#go-scenarios").onclick=()=>showScenariosPage();
 $("#go-conv").onclick=()=>$("#conv-list").click();
