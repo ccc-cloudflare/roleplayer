@@ -966,7 +966,7 @@ $("#scenarios-btn").onclick = showScenariosPage;
 $("#sc-group").onchange = showScenariosPage;
 $("#sc-hero-filter").innerHTML = '<option value="">全部角色</option>' + characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
 $("#sc-hero-filter").onchange = showScenariosPage;
-$("#scenarios-back").onclick = hideScenariosPage;
+
 $("#scenarios-cats").onclick = (e) => {
   const cat = e.target.closest("[data-cat]")?.dataset.cat;
   const scId = e.target.closest("[data-sc]")?.dataset.sc;
@@ -1006,10 +1006,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 <script>document.querySelector("#help-btn").onclick=()=>document.querySelector("#help-dialog").showModal();document.querySelector("#help-close").onclick=()=>document.querySelector("#help-dialog").close();</script>
 <script>
 const I18N={
-"zh-TW":{help:"❓ 使用說明",scenarios:"🎬 劇本",back:"← 返回",all:"全部",allChars:"全部角色",start:"開始這個劇本",hero:"主角",count:"個劇本",placeholder:"打字聊天，或按 📞 講電話...",ok:"知道了"},
-"zh-CN":{help:"❓ 使用说明",scenarios:"🎬 剧本",back:"← 返回",all:"全部",allChars:"全部角色",start:"开始这个剧本",hero:"主角",count:"个剧本",placeholder:"打字聊天，或按 📞 讲电话...",ok:"知道了"},
-"en":{help:"❓ Help",scenarios:"🎬 Scenarios",back:"← Back",all:"All",allChars:"All characters",start:"Start this scenario",hero:"Hero",count:"scenarios",placeholder:"Type to chat, or tap 📞 to call...",ok:"Got it"},
-"fr":{help:"❓ Aide",scenarios:"🎬 Scénarios",back:"← Retour",all:"Tout",allChars:"Tous les personnages",start:"Commencer ce scénario",hero:"Personnage",count:"scénarios",placeholder:"Écrivez, ou touchez 📞 pour appeler...",ok:"Compris"}
+"zh-TW":{help:"❓ 使用說明",scenarios:"🎬 劇本",back:"← 返回",all:"不過濾類別",allChars:"不過濾角色",start:"開始這個劇本",hero:"主角",count:"個劇本",placeholder:"打字聊天，或按 📞 講電話...",ok:"知道了"},
+"zh-CN":{help:"❓ 使用说明",scenarios:"🎬 剧本",back:"← 返回",all:"不過濾類別",allChars:"不過濾角色",start:"开始这个剧本",hero:"主角",count:"个剧本",placeholder:"打字聊天，或按 📞 讲电话...",ok:"知道了"},
+"en":{help:"❓ Help",scenarios:"🎬 Scenarios",back:"← Back",all:"No category filter",allChars:"No character filter",start:"Start this scenario",hero:"Hero",count:"scenarios",placeholder:"Type to chat, or tap 📞 to call...",ok:"Got it"},
+"fr":{help:"❓ Aide",scenarios:"🎬 Scénarios",back:"← Retour",all:"Sans filtre catégorie",allChars:"Sans filtre personnage",start:"Commencer ce scénario",hero:"Personnage",count:"scénarios",placeholder:"Écrivez, ou touchez 📞 pour appeler...",ok:"Compris"}
 };
 
 let WORDS={};fetch("locales.json").then(r=>r.json()).then(d=>{WORDS=d;applyLang(localStorage.getItem("roleplayer-lang")||"zh-TW");translateScenarioText(localStorage.getItem("roleplayer-lang")||"zh-TW");});
