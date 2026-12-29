@@ -427,10 +427,10 @@ const CATS = [["男女", c => !c.category || c.category === "男女"], ["上課"
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
-  const _cv=catSel.value;catSel.innerHTML = `<option value="">分類</option>` + CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");catSel.value=_cv;
+  const _cv=catSel.value;catSel.innerHTML = `<option value="">角色分類</option>` + CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");catSel.value=_cv;
   const list = characters.filter(CATS.find(([l]) => l === (catSel.value||catOf(current)))[1]);
   sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-  sel.value = "";
+  sel.value = list.some(c=>c.id===current.id)?current.id:"";
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
 
@@ -444,7 +444,7 @@ function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}cat
   renderCharacters(); loadHistory(); setStatus(""); setHashState("chat");
 }
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);renderLandingScenarios();}};
-$("#category").onchange = () => { renderCharacters(); };
+$("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };
 $("#clear").onclick = () => {
   if (!confirm(`清除與「${current.name}」的對話記錄？`)) return;
   history = []; saveHistory(); loadHistory();
@@ -531,7 +531,7 @@ $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={sett
 
 document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 
-function renderLandingScenarios(){const cat=$("#category").value;const cats=cat?[cat]:CATS.map(c=>c[0]);let sh="<h3>劇本</h3>",ch="<h3>角色</h3>";for(const cc of cats){const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===cc);if(pool.length)sh+=`<h4>${cc}</h4>`+pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.name}</button>`).join("");const chars=characters.filter(c=>catOf(c)===cc);if(chars.length)ch+=`<h4>${cc}</h4>`+chars.map(c=>`<button class="sc-chip" data-id="${c.id}" style="margin:4px">${c.name}</button>`).join("");}$("#landing-scenarios").innerHTML=sh;$("#landing-characters").innerHTML=ch;document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{b.dataset.sc?localStorage.setItem("roleplayer-scenario",b.dataset.sc):localStorage.removeItem("roleplayer-scenario");document.querySelectorAll("#landing-scenarios .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";const sc=SCENARIOS.find(x=>x.id===b.dataset.sc);$("#sel-hint").textContent=sc?`已選劇本：${sc.name} — ${sc.text}`:`開始對話（無劇本）`;});document.querySelectorAll("#landing-characters .sc-chip").forEach(b=>b.onclick=()=>{current=characters.find(c=>c.id===b.dataset.id);localStorage.setItem("roleplayer-current",current.id);document.querySelectorAll("#landing-characters .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));$("#sel-hint").textContent=sc?`已選劇本：${sc.name} — ${sc.text}`:`已選角色：${current.name}`;});}
+function renderLandingScenarios(){const cats=CATS.map(c=>c[0]);let sh="<h3>劇本</h3>",ch="<h3>角色</h3>";for(const cc of cats){const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===cc);if(pool.length)sh+=`<h4>${cc}</h4>`+pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.name}</button>`).join("");const chars=characters.filter(c=>catOf(c)===cc);if(chars.length)ch+=`<h4>${cc}</h4>`+chars.map(c=>`<button class="sc-chip" data-id="${c.id}" style="margin:4px">${c.name}</button>`).join("");}$("#landing-scenarios").innerHTML=sh;$("#landing-characters").innerHTML=ch;{const _sel=localStorage.getItem("roleplayer-scenario");if(_sel){const _b=document.querySelector(`#landing-scenarios .sc-chip[data-sc="${_sel}"]`);if(_b)_b.style.outline="2px solid #5a7aa8";}}document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{b.dataset.sc?localStorage.setItem("roleplayer-scenario",b.dataset.sc):localStorage.removeItem("roleplayer-scenario");document.querySelectorAll("#landing-scenarios .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";const sc=SCENARIOS.find(x=>x.id===b.dataset.sc);$("#sel-hint").textContent=sc?`已選劇本：${sc.name} — ${sc.text}`:`開始對話（無劇本）`;});document.querySelectorAll("#landing-characters .sc-chip").forEach(b=>b.onclick=()=>{current=characters.find(c=>c.id===b.dataset.id);localStorage.setItem("roleplayer-current",current.id);document.querySelectorAll("#landing-characters .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));$("#sel-hint").textContent=sc?`已選劇本：${sc.name} — ${sc.text}`:`已選角色：${current.name}`;});}
 const _rc=renderCharacters;renderCharacters=function(){_rc();renderLandingScenarios();};
 renderLandingScenarios();
 $("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length,t:+localStorage.getItem("roleplayer-updated-"+c.id)||0});}catch{}}
