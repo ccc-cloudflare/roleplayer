@@ -266,7 +266,7 @@ const BUILTIN = [
   { id:"ai-elder-brother", category:"家人", emoji:"🧑", name:"哥哥", opening:"", persona:"", voice:"Puck" },
   { id:"ai-elder-sister", category:"家人", emoji:"👧", name:"姊姊", opening:"", persona:"" },
   { id:"ai-younger-brother", category:"家人", emoji:"👦", name:"弟弟", opening:"", persona:"", voice:"Charon" },
-  { id:"ai-younger-sister", category:"家人", emoji:"👧", name:"妹妹", opening:"", persona:"" },
+  { id:"ai-younger-sister", category:"家人", emoji:"", name:"妹妹", opening:"", persona:"" },
   { id:"ai-uncle", category:"家人", emoji:"🧔", name:"叔叔", opening:"", persona:"", voice:"Orus" },
   { id:"ai-aunt", category:"家人", emoji:"💐", name:"阿姨", opening:"", persona:"" },
   { id:"ai-boss", category:"公司", emoji:"👔", name:"上司", opening:"", persona:"", voice:"Charon" },
@@ -427,7 +427,7 @@ function renderCharacters() {
   const list = characters.filter(CATS.find(([l]) => l === (catSel.value||catOf(current)))[1]);
   sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   sel.value = list.some(c=>c.id===current.id)?current.id:"";
-  $("#avatar").textContent = current.emoji || "✨";
+  $("#avatar").textContent = current.emoji || "";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
 
 }
