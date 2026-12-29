@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>roleplayer — AI 角色即時語音通話</title>
-<meta name="description" content="和 AI 角色直接講電話：聲音對聲音，即時通話。跑在 Cloudflare Workers / rucloud。">
+<title>roleplayer — 角色即時語音通話</title>
+<meta name="description" content="和 角色直接講電話：聲音對聲音，即時通話。跑在 Cloudflare Workers / rucloud。">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎭</text></svg>">
 <style>
@@ -69,7 +69,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 <div id="landing" style="overflow-y:auto;height:calc(100dvh - 60px);padding:48px 20px;width:100%;text-align:center">
 
 <h2 style="font-size:42px;margin:8px 0">roleplayer</h2>
-<p style="color:#888;font-size:18px;margin:0 0 32px">AI 角色即時語音通話</p>
+<p style="color:#888;font-size:18px;margin:0 0 32px">角色即時語音通話</p>
 <div style="background:var(--card,#fff);border-radius:20px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.08);display:grid;gap:14px">
 <div style="display:flex;gap:12px"><button id="go-chat" class="primary" style="flex:1;padding:10px;border-radius:999px;font-size:16px">💬 開始對話</button><button id="go-conv" class="primary" style="padding:8px;border-radius:999px;font-size:16px">☰ 對話列表</button></div>
 <div id="landing-scenarios" style="text-align:left;margin-top:16px"></div><button id="go-scenarios" style="display:none" style="padding:14px;border-radius:999px;font-size:16px">🎬 劇本</button>
@@ -80,13 +80,13 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <div id="photo-wrap" title="點一下隱藏/顯示"><video id="photo" src="./avatar-wife.mp4" poster="./avatar-wife.jpg" autoplay loop muted playsinline></video><div id="mouth-photo"></div><div id="photo-icon" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:22px;background:var(--card)">🖼️</div></div>
   <div id="avatar" style="display:none"></div>
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
-  <div id="mic-row"><label title="關閉回音消除，讓 AI 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
+  <div id="mic-row"><label title="關閉回音消除，讓 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button id="send" title="送出">➤</button><button id="live-call" title="即時通話（Gemini Live，聲音對聲音）">📞</button></div>
   
 </footer>
 
 <dialog id="age-gate" style="max-width:420px">
   <strong>使用提醒</strong>
-  <p style="line-height:1.7;font-size:14px">本站是 AI 角色扮演語音聊天工具，角色均為成年虛構人物，AI 不是真人。僅供成年人使用；禁止輸入未成年相關內容。模型由你自己選擇與提供，本站無法保證模型一定會拒絕這類對話，違規使用的責任由使用者自行承擔。對話只存在你的瀏覽器，API key 由你自己提供。</p>
+  <p style="line-height:1.7;font-size:14px">本站是 角色扮演語音聊天工具，角色均為成年虛構人物，不是真人。僅供成年人使用；禁止輸入未成年相關內容。模型由你自己選擇與提供，本站無法保證模型一定會拒絕這類對話，違規使用的責任由使用者自行承擔。對話只存在你的瀏覽器，API key 由你自己提供。</p>
   <p style="line-height:1.7;font-size:14px">若你正經歷情緒危機，請撥打 <strong>1925 安心專線</strong>（24 小時免費）或找信任的人求助。</p>
   <div class="row"><button id="age-leave">未成年或不同意，離開</button><button id="age-ok" class="primary">我已成年，了解並同意</button></div>
 </dialog>
@@ -140,7 +140,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 
 <dialog id="settings-dialog">
   <strong>⚙️ 設定</strong>
-  <label>Gemini API key（AI Studio 免費申請）</label>
+  <label>Gemini API key（Studio 免費申請）</label>
   <input id="live-key" type="password" placeholder="AIza…" autocomplete="off">
   <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">
     <input type="checkbox" id="live-remember" style="width:auto">
@@ -200,139 +200,139 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 let s2t = (t) => t;
 try { const c = OpenCC.Converter({ from: "cn", to: "tw" }); s2t = (t) => c(t); } catch {}
 const BUILTIN = [
-  { id:"ai-wife", emoji:"💋", name:"AI 老婆", opening:"",
+  { id:"ai-wife", emoji:"💋", name:"老婆", opening:"",
     persona:"" },
-  { id:"ai-husband", emoji:"💙", name:"AI 老公", opening:"", voice:"Puck",
+  { id:"ai-husband", emoji:"💙", name:"老公", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-girlfriend", emoji:"💗", name:"AI 女友", opening:"",
+  { id:"ai-girlfriend", emoji:"💗", name:"女友", opening:"",
     persona:"" },
-  { id:"ai-boyfriend", emoji:"💙", name:"AI 男友", opening:"", voice:"Puck",
+  { id:"ai-boyfriend", emoji:"💙", name:"男友", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-ambiguous-gf", emoji:"🌸", name:"AI 曖昧女友", opening:"",
+  { id:"ai-ambiguous-gf", emoji:"🌸", name:"曖昧女友", opening:"",
     persona:"" },
-  { id:"ai-ambiguous-bf", emoji:"🌿", name:"AI 曖昧男友", opening:"", voice:"Puck",
+  { id:"ai-ambiguous-bf", emoji:"🌿", name:"曖昧男友", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-crush-gf", emoji:"💐", name:"AI 心儀女友", opening:"",
+  { id:"ai-crush-gf", emoji:"💐", name:"心儀女友", opening:"",
     persona:"" },
-  { id:"ai-crush-bf", emoji:"🍀", name:"AI 心儀男友", opening:"", voice:"Puck",
+  { id:"ai-crush-bf", emoji:"🍀", name:"心儀男友", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-normal-gf", emoji:"☀️", name:"AI 普通女友", opening:"",
+  { id:"ai-normal-gf", emoji:"☀️", name:"普通女友", opening:"",
     persona:"" },
-  { id:"ai-normal-bf", emoji:"🌤️", name:"AI 普通男友", opening:"", voice:"Puck",
+  { id:"ai-normal-bf", emoji:"🌤️", name:"普通男友", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-mistress", emoji:"🌹", name:"AI 小三", opening:"",
+  { id:"ai-mistress", emoji:"🌹", name:"小三", opening:"",
     persona:"" },
-  { id:"ai-lover", emoji:"🍷", name:"AI 小王", opening:"", voice:"Puck",
+  { id:"ai-lover", emoji:"🍷", name:"小王", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-fwb-f", emoji:"🔥", name:"AI 女性砲友", opening:"",
+  { id:"ai-fwb-f", emoji:"🔥", name:"女性砲友", opening:"",
     persona:"" },
-  { id:"ai-fwb-m", emoji:"⚡", name:"AI 男性砲友", opening:"", voice:"Puck",
+  { id:"ai-fwb-m", emoji:"⚡", name:"男性砲友", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-ex-wife", emoji:"🍂", name:"AI 前妻", opening:"",
+  { id:"ai-ex-wife", emoji:"🍂", name:"前妻", opening:"",
     persona:"" },
-  { id:"ai-ex-husband", emoji:"🍁", name:"AI 前夫", opening:"", voice:"Puck",
+  { id:"ai-ex-husband", emoji:"🍁", name:"前夫", opening:"", voice:"Puck",
     persona:"" },
-  { id:"ai-singing-teacher", category:"老師", emoji:"🎤", name:"AI 歌唱老師", opening:"",
+  { id:"ai-singing-teacher", category:"老師", emoji:"🎤", name:"歌唱老師", opening:"",
     persona:"" },
-  { id:"ai-math-teacher", category:"老師", emoji:"➗", name:"AI 數學老師", opening:"",
+  { id:"ai-math-teacher", category:"老師", emoji:"➗", name:"數學老師", opening:"",
     persona:"" },
-  { id:"ai-language-teacher", category:"老師", emoji:"📚", name:"AI 語文老師", opening:"",
+  { id:"ai-language-teacher", category:"老師", emoji:"📚", name:"語文老師", opening:"",
     persona:"" },
-  { id:"ai-history-teacher", category:"老師", emoji:"🏛️", name:"AI 歷史老師", opening:"",
+  { id:"ai-history-teacher", category:"老師", emoji:"🏛️", name:"歷史老師", opening:"",
     persona:"" },
-  { id:"ai-physics-teacher", category:"老師", emoji:"🔭", name:"AI 物理老師", opening:"",
+  { id:"ai-physics-teacher", category:"老師", emoji:"🔭", name:"物理老師", opening:"",
     persona:"" },
-  { id:"ai-english-teacher", category:"老師", emoji:"🔤", name:"AI 英文老師", opening:"",
+  { id:"ai-english-teacher", category:"老師", emoji:"🔤", name:"英文老師", opening:"",
     persona:"" },
-  { id:"ai-chemistry-teacher", category:"老師", emoji:"🧪", name:"AI 化學老師", opening:"",
+  { id:"ai-chemistry-teacher", category:"老師", emoji:"🧪", name:"化學老師", opening:"",
     persona:"" },
-  { id:"ai-biology-teacher", category:"老師", emoji:"🧬", name:"AI 生物老師", opening:"",
+  { id:"ai-biology-teacher", category:"老師", emoji:"🧬", name:"生物老師", opening:"",
     persona:"" },
-  { id:"ai-geography-teacher", category:"老師", emoji:"🌏", name:"AI 地理老師", opening:"",
+  { id:"ai-geography-teacher", category:"老師", emoji:"🌏", name:"地理老師", opening:"",
     persona:"" },
-  { id:"ai-dance-teacher", category:"老師", emoji:"💃", name:"AI 舞蹈老師", opening:"",
+  { id:"ai-dance-teacher", category:"老師", emoji:"💃", name:"舞蹈老師", opening:"",
     persona:"" },
-  { id:"ai-law-expert", category:"專家", emoji:"⚖️", name:"AI 法律專家", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-medical-expert", category:"專家", emoji:"🩺", name:"AI 醫療專家", opening:"", persona:"" },
-  { id:"ai-finance-expert", category:"專家", emoji:"💰", name:"AI 理財專家", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-psychology-expert", category:"專家", emoji:"🧠", name:"AI 心理專家", opening:"", persona:"" },
-  { id:"ai-nutrition-expert", category:"專家", emoji:"🥗", name:"AI 營養專家", opening:"", persona:"" },
-  { id:"ai-fitness-expert", category:"專家", emoji:"🏋️", name:"AI 健身專家", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-tech-expert", category:"專家", emoji:"💻", name:"AI 科技專家", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-business-expert", category:"專家", emoji:"📈", name:"AI 商業專家", opening:"", persona:"" },
-  { id:"ai-parenting-expert", category:"專家", emoji:"👶", name:"AI 育兒專家", opening:"", persona:"" },
-  { id:"ai-travel-expert", category:"專家", emoji:"✈️", name:"AI 旅遊專家", opening:"", persona:"" },
-  { id:"ai-father", category:"家人", emoji:"👨", name:"AI 爸爸", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-mother", category:"家人", emoji:"👩", name:"AI 媽媽", opening:"", persona:"" },
-  { id:"ai-grandfather", category:"家人", emoji:"👴", name:"AI 爺爺", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-grandmother", category:"家人", emoji:"👵", name:"AI 奶奶", opening:"", persona:"" },
-  { id:"ai-elder-brother", category:"家人", emoji:"🧑", name:"AI 哥哥", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-elder-sister", category:"家人", emoji:"👧", name:"AI 姊姊", opening:"", persona:"" },
-  { id:"ai-younger-brother", category:"家人", emoji:"👦", name:"AI 弟弟", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-younger-sister", category:"家人", emoji:"🎀", name:"AI 妹妹", opening:"", persona:"" },
-  { id:"ai-uncle", category:"家人", emoji:"🧔", name:"AI 叔叔", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-aunt", category:"家人", emoji:"💐", name:"AI 阿姨", opening:"", persona:"" },
-  { id:"ai-boss", category:"公司", emoji:"👔", name:"AI 上司", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-colleague-m", category:"公司", emoji:"🧑‍💻", name:"AI 男同事", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-colleague-f", category:"公司", emoji:"👩‍💻", name:"AI 女同事", opening:"", persona:"" },
-  { id:"ai-subordinate-m", category:"公司", emoji:"🙋‍♂️", name:"AI 男下屬", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-subordinate-f", category:"公司", emoji:"🙋‍♀️", name:"AI 女下屬", opening:"", persona:"" },
-  { id:"ai-secretary", category:"公司", emoji:"🗂️", name:"AI 秘書", opening:"", persona:"" },
-  { id:"ai-client", category:"公司", emoji:"🤝", name:"AI 客戶", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-hr", category:"公司", emoji:"📋", name:"AI 人資", opening:"", persona:"" },
-  { id:"ai-intern", category:"公司", emoji:"🌱", name:"AI 實習生", opening:"", persona:"" },
-  { id:"ai-ceo", category:"公司", emoji:"🏢", name:"AI 總經理", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-classmate-m", category:"生活", emoji:"🎒", name:"AI 男同學", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-classmate-f", category:"生活", emoji:"🎀", name:"AI 女同學", opening:"", persona:"" },
-  { id:"ai-neighbor-m", category:"生活", emoji:"🏠", name:"AI 男鄰居", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-neighbor-f", category:"生活", emoji:"🌷", name:"AI 女鄰居", opening:"", persona:"" },
-  { id:"ai-friend-m", category:"生活", emoji:"😎", name:"AI 男性朋友", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-friend-f", category:"生活", emoji:"😊", name:"AI 女性朋友", opening:"", persona:"" },
-  { id:"ai-roommate", category:"生活", emoji:"🛋️", name:"AI 室友", opening:"", persona:"" },
-  { id:"ai-landlord", category:"生活", emoji:"🔑", name:"AI 房東", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-shopkeeper", category:"生活", emoji:"🏪", name:"AI 店員", opening:"", persona:"" },
-  { id:"ai-stranger", category:"生活", emoji:"🚶", name:"AI 路人", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-president", category:"政治", emoji:"🏛️", name:"AI 總統", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-premier", category:"政治", emoji:"🎩", name:"AI 行政院長", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-legislator-m", category:"政治", emoji:"🗳️", name:"AI 男立委", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-legislator-f", category:"政治", emoji:"📣", name:"AI 女立委", opening:"", persona:"" },
-  { id:"ai-councilor", category:"政治", emoji:"🏙️", name:"AI 議員", opening:"", persona:"" },
-  { id:"ai-mayor", category:"政治", emoji:"🌆", name:"AI 市長", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-minister", category:"政治", emoji:"📜", name:"AI 部長", opening:"", persona:"" },
-  { id:"ai-candidate", category:"政治", emoji:"🎤", name:"AI 候選人", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-spokesperson", category:"政治", emoji:"📰", name:"AI 發言人", opening:"", persona:"" },
-  { id:"ai-voter", category:"政治", emoji:"🙋", name:"AI 選民", opening:"", persona:"" },
-  { id:"ai-otaku-m", category:"個性", emoji:"🎮", name:"AI 宅男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-otaku-f", category:"個性", emoji:"🍥", name:"AI 宅女", opening:"", persona:"" },
-  { id:"ai-bold-m", category:"個性", emoji:"🔥", name:"AI 豪放男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-bold-f", category:"個性", emoji:"💃", name:"AI 豪放女", opening:"", persona:"" },
-  { id:"ai-lively-m", category:"個性", emoji:"☀️", name:"AI 活潑男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-lively-f", category:"個性", emoji:"🌈", name:"AI 活潑女", opening:"", persona:"" },
-  { id:"ai-shy-m", category:"個性", emoji:"🙈", name:"AI 害羞男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-shy-f", category:"個性", emoji:"🌸", name:"AI 害羞女", opening:"", persona:"" },
-  { id:"ai-cool-m", category:"個性", emoji:"😎", name:"AI 冷酷男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-cool-f", category:"個性", emoji:"❄️", name:"AI 冷酷女", opening:"", persona:"" },
-  { id:"ai-gentle-m", category:"個性", emoji:"🌿", name:"AI 溫柔男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-gentle-f", category:"個性", emoji:"🕊️", name:"AI 溫柔女", opening:"", persona:"" },
-  { id:"ai-programmer", category:"職業", emoji:"💻", name:"AI 程序員", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-engineer", category:"職業", emoji:"🛠️", name:"AI 工程師", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-dancer", category:"職業", emoji:"💃", name:"AI 舞女", opening:"", persona:"" },
-  { id:"ai-male-dancer", category:"職業", emoji:"🕺", name:"AI 舞男", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-doctor-m", category:"職業", emoji:"👨‍⚕️", name:"AI 男醫生", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-doctor-f", category:"職業", emoji:"👩‍⚕️", name:"AI 女醫生", opening:"", persona:"" },
-  { id:"ai-nurse", category:"職業", emoji:"👩‍⚕️", name:"AI 護士", opening:"", persona:"" },
-  { id:"ai-police", category:"職業", emoji:"👮", name:"AI 警察", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-firefighter", category:"職業", emoji:"🚒", name:"AI 消防員", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-chef", category:"職業", emoji:"👨‍🍳", name:"AI 廚師", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-driver", category:"職業", emoji:"🚕", name:"AI 司機", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-farmer", category:"職業", emoji:"🌾", name:"AI 農夫", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-artist", category:"職業", emoji:"🎨", name:"AI 藝術家", opening:"", persona:"" },
-  { id:"ai-singer", category:"職業", emoji:"🎤", name:"AI 歌手", opening:"", persona:"" },
-  { id:"ai-actor", category:"職業", emoji:"🎬", name:"AI 演員", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-writer", category:"職業", emoji:"✍️", name:"AI 作家", opening:"", persona:"" },
-  { id:"ai-sales", category:"職業", emoji:"💼", name:"AI 業務員", opening:"", persona:"" },
-  { id:"ai-teacher-m", category:"職業", emoji:"👨‍🏫", name:"AI 男教師", opening:"", persona:"", voice:"Puck" },
-  { id:"ai-teacher-f", category:"職業", emoji:"👩‍🏫", name:"AI 女教師", opening:"", persona:"" },
+  { id:"ai-law-expert", category:"專家", emoji:"⚖️", name:"法律專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-medical-expert", category:"專家", emoji:"🩺", name:"醫療專家", opening:"", persona:"" },
+  { id:"ai-finance-expert", category:"專家", emoji:"💰", name:"理財專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-psychology-expert", category:"專家", emoji:"🧠", name:"心理專家", opening:"", persona:"" },
+  { id:"ai-nutrition-expert", category:"專家", emoji:"🥗", name:"營養專家", opening:"", persona:"" },
+  { id:"ai-fitness-expert", category:"專家", emoji:"🏋️", name:"健身專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-tech-expert", category:"專家", emoji:"💻", name:"科技專家", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-business-expert", category:"專家", emoji:"📈", name:"商業專家", opening:"", persona:"" },
+  { id:"ai-parenting-expert", category:"專家", emoji:"👶", name:"育兒專家", opening:"", persona:"" },
+  { id:"ai-travel-expert", category:"專家", emoji:"✈️", name:"旅遊專家", opening:"", persona:"" },
+  { id:"ai-father", category:"家人", emoji:"👨", name:"爸爸", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-mother", category:"家人", emoji:"👩", name:"媽媽", opening:"", persona:"" },
+  { id:"ai-grandfather", category:"家人", emoji:"👴", name:"爺爺", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-grandmother", category:"家人", emoji:"👵", name:"奶奶", opening:"", persona:"" },
+  { id:"ai-elder-brother", category:"家人", emoji:"🧑", name:"哥哥", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-elder-sister", category:"家人", emoji:"👧", name:"姊姊", opening:"", persona:"" },
+  { id:"ai-younger-brother", category:"家人", emoji:"👦", name:"弟弟", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-younger-sister", category:"家人", emoji:"🎀", name:"妹妹", opening:"", persona:"" },
+  { id:"ai-uncle", category:"家人", emoji:"🧔", name:"叔叔", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-aunt", category:"家人", emoji:"💐", name:"阿姨", opening:"", persona:"" },
+  { id:"ai-boss", category:"公司", emoji:"👔", name:"上司", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-colleague-m", category:"公司", emoji:"🧑‍💻", name:"男同事", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-colleague-f", category:"公司", emoji:"👩‍💻", name:"女同事", opening:"", persona:"" },
+  { id:"ai-subordinate-m", category:"公司", emoji:"🙋‍♂️", name:"男下屬", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-subordinate-f", category:"公司", emoji:"🙋‍♀️", name:"女下屬", opening:"", persona:"" },
+  { id:"ai-secretary", category:"公司", emoji:"🗂️", name:"秘書", opening:"", persona:"" },
+  { id:"ai-client", category:"公司", emoji:"🤝", name:"客戶", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-hr", category:"公司", emoji:"📋", name:"人資", opening:"", persona:"" },
+  { id:"ai-intern", category:"公司", emoji:"🌱", name:"實習生", opening:"", persona:"" },
+  { id:"ai-ceo", category:"公司", emoji:"🏢", name:"總經理", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-classmate-m", category:"生活", emoji:"🎒", name:"男同學", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-classmate-f", category:"生活", emoji:"🎀", name:"女同學", opening:"", persona:"" },
+  { id:"ai-neighbor-m", category:"生活", emoji:"🏠", name:"男鄰居", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-neighbor-f", category:"生活", emoji:"🌷", name:"女鄰居", opening:"", persona:"" },
+  { id:"ai-friend-m", category:"生活", emoji:"😎", name:"男性朋友", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-friend-f", category:"生活", emoji:"😊", name:"女性朋友", opening:"", persona:"" },
+  { id:"ai-roommate", category:"生活", emoji:"🛋️", name:"室友", opening:"", persona:"" },
+  { id:"ai-landlord", category:"生活", emoji:"🔑", name:"房東", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-shopkeeper", category:"生活", emoji:"🏪", name:"店員", opening:"", persona:"" },
+  { id:"ai-stranger", category:"生活", emoji:"🚶", name:"路人", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-president", category:"政治", emoji:"🏛️", name:"總統", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-premier", category:"政治", emoji:"🎩", name:"行政院長", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-legislator-m", category:"政治", emoji:"🗳️", name:"男立委", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-legislator-f", category:"政治", emoji:"📣", name:"女立委", opening:"", persona:"" },
+  { id:"ai-councilor", category:"政治", emoji:"🏙️", name:"議員", opening:"", persona:"" },
+  { id:"ai-mayor", category:"政治", emoji:"🌆", name:"市長", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-minister", category:"政治", emoji:"📜", name:"部長", opening:"", persona:"" },
+  { id:"ai-candidate", category:"政治", emoji:"🎤", name:"候選人", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-spokesperson", category:"政治", emoji:"📰", name:"發言人", opening:"", persona:"" },
+  { id:"ai-voter", category:"政治", emoji:"🙋", name:"選民", opening:"", persona:"" },
+  { id:"ai-otaku-m", category:"個性", emoji:"🎮", name:"宅男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-otaku-f", category:"個性", emoji:"🍥", name:"宅女", opening:"", persona:"" },
+  { id:"ai-bold-m", category:"個性", emoji:"🔥", name:"豪放男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-bold-f", category:"個性", emoji:"💃", name:"豪放女", opening:"", persona:"" },
+  { id:"ai-lively-m", category:"個性", emoji:"☀️", name:"活潑男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-lively-f", category:"個性", emoji:"🌈", name:"活潑女", opening:"", persona:"" },
+  { id:"ai-shy-m", category:"個性", emoji:"🙈", name:"害羞男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-shy-f", category:"個性", emoji:"🌸", name:"害羞女", opening:"", persona:"" },
+  { id:"ai-cool-m", category:"個性", emoji:"😎", name:"冷酷男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-cool-f", category:"個性", emoji:"❄️", name:"冷酷女", opening:"", persona:"" },
+  { id:"ai-gentle-m", category:"個性", emoji:"🌿", name:"溫柔男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-gentle-f", category:"個性", emoji:"🕊️", name:"溫柔女", opening:"", persona:"" },
+  { id:"ai-programmer", category:"職業", emoji:"💻", name:"程序員", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-engineer", category:"職業", emoji:"🛠️", name:"工程師", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-dancer", category:"職業", emoji:"💃", name:"舞女", opening:"", persona:"" },
+  { id:"ai-male-dancer", category:"職業", emoji:"🕺", name:"舞男", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-doctor-m", category:"職業", emoji:"👨‍⚕️", name:"男醫生", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-doctor-f", category:"職業", emoji:"👩‍⚕️", name:"女醫生", opening:"", persona:"" },
+  { id:"ai-nurse", category:"職業", emoji:"👩‍⚕️", name:"護士", opening:"", persona:"" },
+  { id:"ai-police", category:"職業", emoji:"👮", name:"警察", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-firefighter", category:"職業", emoji:"🚒", name:"消防員", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-chef", category:"職業", emoji:"👨‍🍳", name:"廚師", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-driver", category:"職業", emoji:"🚕", name:"司機", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-farmer", category:"職業", emoji:"🌾", name:"農夫", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-artist", category:"職業", emoji:"🎨", name:"藝術家", opening:"", persona:"" },
+  { id:"ai-singer", category:"職業", emoji:"🎤", name:"歌手", opening:"", persona:"" },
+  { id:"ai-actor", category:"職業", emoji:"🎬", name:"演員", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-writer", category:"職業", emoji:"✍️", name:"作家", opening:"", persona:"" },
+  { id:"ai-sales", category:"職業", emoji:"💼", name:"業務員", opening:"", persona:"" },
+  { id:"ai-teacher-m", category:"職業", emoji:"👨‍🏫", name:"男教師", opening:"", persona:"", voice:"Puck" },
+  { id:"ai-teacher-f", category:"職業", emoji:"👩‍🏫", name:"女教師", opening:"", persona:"" },
 ];
 const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
@@ -402,7 +402,7 @@ async function greetFirst() {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」，你和對方的關係就是「${who.name.replace("AI ","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。` }] },
+        systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」，你和對方的關係就是「${who.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。` }] },
         contents: [{ role: "user", parts: [{ text: "（請先主動跟對方說句話，自由發揮）" }] }],
       }),
     });
@@ -579,7 +579,7 @@ async function sendText() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
-          `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("AI ","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
+          `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
           "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
@@ -592,7 +592,7 @@ async function sendText() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
-            `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("AI ","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
+            `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
             "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
@@ -795,7 +795,7 @@ function int16FromB64(b64) {
 }
 async function startLive() {
   const key = liveKey();
-  if (!key) { setStatus("先填 Gemini key（AI Studio 免費申請）"); openSettings(); return; }
+  if (!key) { setStatus("先填 Gemini key（Studio 免費申請）"); openSettings(); return; }
   setStatus("📞 連線中…");
   let stream;
   try { const noEcho = localStorage.getItem('roleplayer-no-echo') === '1'; stream = await navigator.mediaDevices.getUserMedia({ audio: noEcho ? { echoCancellation: { exact: false }, noiseSuppression: { exact: false }, autoGainControl: { exact: false } } : { echoCancellation: true, noiseSuppression: true } }); }
@@ -812,7 +812,7 @@ async function startLive() {
     generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
-      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("AI ","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
+      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
       "只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
@@ -993,7 +993,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 <script>window.__hashHandler=()=>{const parts=location.hash.slice(1).split("/");const page=parts[0],cid=parts[1],scid=parts[2],cat=parts[3]?decodeURIComponent(parts[3]):"",onlyId=parts[4]?decodeURIComponent(parts[4]):"";applyingHash=true;try{if(scid)localStorage.setItem("roleplayer-scenario",scid);else localStorage.removeItem("roleplayer-scenario");if(cid&&typeof switchCharacter==="function"&&cid!==current.id)switchCharacter(cid);const pg=document.querySelector("#scenarios-page");if(page==="scenarios"){if(typeof showScenariosPage==="function"){showScenariosPage();if(cat&&typeof showScenarioCat==="function")showScenarioCat(cat,onlyId||undefined);}}else if(pg&&pg.style.display!=="none"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog):not(header)").forEach(el=>el.style.display="");}}finally{applyingHash=false;}};window.addEventListener("hashchange",window.__hashHandler);if(location.hash)window.__hashHandler();</script>
 <dialog id="help-dialog" style="max-width:560px;width:92vw;border:none;border-radius:16px;padding:20px;line-height:1.7">
 <h3>❓ 使用說明</h3>
-<p><b>1. 設定 Key</b>：點 ⚙️，貼上 Google AI Studio 的 Gemini API Key（免費申請：aistudio.google.com/apikey），勾選記住就不用每次輸入。</p>
+<p><b>1. 設定 Key</b>：點 ⚙️，貼上 Google Studio 的 Gemini API Key（免費申請：aistudio.google.com/apikey），勾選記住就不用每次輸入。</p>
 <p><b>2. 選角色</b>：上面先選類別（男女、老師、專家…），再選人物。</p>
 <p><b>3. 語音聊天</b>：按 📞 開始即時通話，直接說話就好；再按 🔴 掛斷。勾 🎤 會收環境音（例如影片聲）。</p>
 <p><b>4. 打字聊天</b>：在下面輸入框打字按 ➤；通話中打字也會送給對方。</p>
@@ -1019,7 +1019,7 @@ function translateScenarioText(lang){const dict=WORDS[lang]||{};document.querySe
 function translateMenus(lang){const dict=WORDS[lang];if(!dict)return;
 document.querySelectorAll("option,button,h3,h2,label,strong,p,span,div,.sc-chip").forEach(el=>{if(el.closest("#chat"))return; if(el.children.length && el.tagName!=="H3" && el.tagName!=="LABEL")return; if(el.tagName==="LABEL"||el.tagName==="H3"){for(const n of el.childNodes){if(n.nodeType===3){const t=n.textContent.trim();if(dict[t])n.textContent=dict[t]+" ";}}}if(el.tagName==="LABEL"||el.tagName==="H3")return;const t=el.textContent.trim();if(dict[t])el.textContent=dict[t];else{for(const k of Object.keys(dict).sort((a,b)=>b.length-a.length)){const t=el.textContent.trim();if(t===k)el.textContent=dict[k];else if(t.endsWith(" "+k))el.textContent=t.slice(0,-k.length)+dict[k];else if(/^[^\u4e00-\u9fff]*$/.test(t.slice(0,t.length-k.length))&&t.endsWith(k)&&t.length>k.length)el.textContent=t.slice(0,-k.length)+dict[k];}}});}
 
-const HELP_TEXT={"en":["1. Set Key: tap ⚙️, paste Gemini API Key from Google AI Studio (free: aistudio.google.com/apikey).", "2. Choose character: category first, then person.", "3. Voice chat: tap 📞 to call, 🔴 to hang up. 🎤 captures ambient sound.", "4. Typing: type below and tap ➤.", "5. Scenarios: tap 🎬, choose group and hero, start scenario.", "6. Attributes: tap ✏️ to adjust affection, energy, mood, libido, MBTI, persona, voice.", "7. Singing teacher: 🎼 records humming, transcribes to score.", "8. History: 📋 download/copy, 🗑️ clear. Stored only in your browser.", "9. Back/Forward: browser navigation restores previous state."],"fr":["1. Clé : touchez ⚙️, collez la clé Gemini API (gratuit : aistudio.google.com/apikey).", "2. Personnage : catégorie puis personne.", "3. Voix : 📞 appeler, 🔴 raccrocher. 🎤 son ambiant.", "4. Texte : écrivez et touchez ➤.", "5. Scénarios : 🎬, choisissez groupe et personnage.", "6. Attributs : ✏️ affection, énergie, humeur, libido, MBTI, persona, voix.", "7. Chant : 🎼 enregistre et transcrit.", "8. Historique : 📋 télécharger/copier, 🗑️ effacer.", "9. Retour/Avant : navigation du navigateur."],"zh-CN":["1. 设置 Key：点 ⚙️，贴上 Gemini API Key（免费：aistudio.google.com/apikey）。", "2. 选角色：先选类别，再选人物。", "3. 语音聊天：按 📞 通话，🔴 挂断。🎤 收环境音。", "4. 打字聊天：输入后按 ➤。", "5. 剧本：按 🎬，选类别和主角，开始剧本。", "6. 属性面板：按 ✏️ 调整好感度、元气、情绪、性欲、MBTI、性格、声音。", "7. 歌唱老师：🎼 录哼唱转乐谱。", "8. 记录：📋 下载/复制，🗑️ 清除。只存在浏览器。", "9. 上一页/下一页：浏览器导航回到之前状态。"]};
+const HELP_TEXT={"en":["1. Set Key: tap ⚙️, paste Gemini API Key from Google Studio (free: aistudio.google.com/apikey).", "2. Choose character: category first, then person.", "3. Voice chat: tap 📞 to call, 🔴 to hang up. 🎤 captures ambient sound.", "4. Typing: type below and tap ➤.", "5. Scenarios: tap 🎬, choose group and hero, start scenario.", "6. Attributes: tap ✏️ to adjust affection, energy, mood, libido, MBTI, persona, voice.", "7. Singing teacher: 🎼 records humming, transcribes to score.", "8. History: 📋 download/copy, 🗑️ clear. Stored only in your browser.", "9. Back/Forward: browser navigation restores previous state."],"fr":["1. Clé : touchez ⚙️, collez la clé Gemini API (gratuit : aistudio.google.com/apikey).", "2. Personnage : catégorie puis personne.", "3. Voix : 📞 appeler, 🔴 raccrocher. 🎤 son ambiant.", "4. Texte : écrivez et touchez ➤.", "5. Scénarios : 🎬, choisissez groupe et personnage.", "6. Attributs : ✏️ affection, énergie, humeur, libido, MBTI, persona, voix.", "7. Chant : 🎼 enregistre et transcrit.", "8. Historique : 📋 télécharger/copier, 🗑️ effacer.", "9. Retour/Avant : navigation du navigateur."],"zh-CN":["1. 设置 Key：点 ⚙️，贴上 Gemini API Key（免费：aistudio.google.com/apikey）。", "2. 选角色：先选类别，再选人物。", "3. 语音聊天：按 📞 通话，🔴 挂断。🎤 收环境音。", "4. 打字聊天：输入后按 ➤。", "5. 剧本：按 🎬，选类别和主角，开始剧本。", "6. 属性面板：按 ✏️ 调整好感度、元气、情绪、性欲、MBTI、性格、声音。", "7. 歌唱老师：🎼 录哼唱转乐谱。", "8. 记录：📋 下载/复制，🗑️ 清除。只存在浏览器。", "9. 上一页/下一页：浏览器导航回到之前状态。"]};
 function applyLang(lang){localStorage.setItem("roleplayer-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
 const h=document.querySelector("#help-dialog h3");if(h)h.textContent=t.help;
 const sc=document.querySelector(".sc-head strong");if(sc)sc.textContent=t.scenarios;
