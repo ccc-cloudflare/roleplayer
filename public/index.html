@@ -422,7 +422,7 @@ function renderCharacters() {
   catSel.innerHTML = `<option value="">分類</option>` + CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");
   catSel.value = catOf(current);
   const list = characters.filter(CATS.find(([l]) => l === (catSel.value||catOf(current)))[1]);
-  sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
+  sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
@@ -528,11 +528,11 @@ $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={sett
 
 document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 
-function renderLandingScenarios(){const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===catOf(current));$("#landing-scenarios").innerHTML=pool.length?"<h3>🎬 劇本</h3>"+pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.emoji} ${sc.name}</button>`).join(""):"";document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-scenario",b.dataset.sc);switchCharacter(current.id);});}
+function renderLandingScenarios(){const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===catOf(current));$("#landing-scenarios").innerHTML=pool.length?"<h3>🎬 劇本</h3>"+pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.name}</button>`).join(""):"";document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-scenario",b.dataset.sc);switchCharacter(current.id);});}
 const _rc=renderCharacters;renderCharacters=function(){_rc();renderLandingScenarios();};
 renderLandingScenarios();
 $("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length});}catch{}}
-$("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.emoji} ${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
+$("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
 document.querySelectorAll(".conv-item").forEach(b=>b.onclick=()=>{switchCharacter(b.dataset.id);$("#conv-dialog").close();});
 $("#conv-dialog").showModal();translateMenus(localStorage.getItem("roleplayer-lang")||"zh-TW");};
 
@@ -954,9 +954,9 @@ function showScenariosPage() { setHashState("scenarios");
 function showScenarioCat(cat, onlyId) { if(!applyingHash) location.hash="scenarios/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"")+"/"+encodeURIComponent(cat)+(onlyId?"/"+onlyId:"");
   $("#scenarios-list").innerHTML = `<h3>${cat}</h3>` + SCENARIOS.filter(x => x.cat === cat && (!onlyId || x.id === onlyId) && (!$("#sc-group").value || catOf(characters.find(c=>c.id===x.hero)||current) === $("#sc-group").value)).map(sc => `
     <div class="sc-card">
-      <strong>${sc.emoji} ${sc.name}</strong>
+      <strong>${sc.name}</strong>
       <p>${sc.text}</p>
-      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.map(c => `<option value="${c.id}"${c.id===sc.hero?" selected":""}>${c.emoji || "✨"} ${c.name}</option>`).join("")}</select></label>
+      <div class="sc-row"><label>主角 <select id="hero-${sc.id}">${characters.map(c => `<option value="${c.id}"${c.id===sc.hero?" selected":""}>${c.name}</option>`).join("")}</select></label>
       <button class="primary" data-start-scenario="${sc.id}">開始這個劇本</button></div>
     </div>`).join(""); if(typeof translateMenus==="function")translateMenus(localStorage.getItem("roleplayer-lang")||"zh-TW");translateScenarioText(localStorage.getItem("roleplayer-lang")||"zh-TW");
 }
@@ -966,7 +966,7 @@ function hideScenariosPage() {
 }
 $("#scenarios-btn").onclick = showScenariosPage;
 $("#sc-group").onchange = showScenariosPage;
-$("#sc-hero-filter").innerHTML = '<option value="">全部角色</option>' + characters.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
+$("#sc-hero-filter").innerHTML = '<option value="">全部角色</option>' + characters.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
 $("#sc-hero-filter").onchange = showScenariosPage;
 
 $("#scenarios-cats").onclick = (e) => {
