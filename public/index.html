@@ -421,10 +421,10 @@ const CATS = [["男女", c => !c.category || c.category === "男女"], ["老師"
 function catOf(c) { return (CATS.find(([, f]) => f(c)) || CATS[0])[0]; }
 function renderCharacters() {
   const catSel = $("#category"), sel = $("#character");
-  catSel.innerHTML = CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");
+  catSel.innerHTML = `<option value="">分類</option>` + CATS.filter(([, f]) => characters.some(f)).map(([label]) => `<option value="${label}">${label}</option>`).join("");
   catSel.value = catOf(current);
   const list = characters.filter(CATS.find(([l]) => l === catSel.value)[1]);
-  sel.innerHTML = list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
+  sel.innerHTML = `<option value="">角色</option>` + list.map(c => `<option value="${c.id}">${c.emoji || "✨"} ${c.name}</option>`).join("");
   sel.value = current.id;
   $("#avatar").textContent = current.emoji || "✨";
   if (typeof updateAvatarVideo === "function") updateAvatarVideo();
