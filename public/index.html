@@ -437,10 +437,7 @@ function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}cat
   renderCharacters(); loadHistory(); setStatus(""); setHashState("chat");
 }
 $("#character").onchange = (e) => {if(e.target.value)switchCharacter(e.target.value);};
-$("#category").onchange = (e) => {
-  if(!e.target.value)return;const list = characters.filter(CATS.find(([l]) => l === e.target.value)[1]);
-  if (list.length) switchCharacter(list[0].id);
-};
+$("#category").onchange = () => { renderCharacters(); };
 $("#clear").onclick = () => {
   if (!confirm(`清除與「${current.name}」的對話記錄？`)) return;
   history = []; saveHistory(); loadHistory();
