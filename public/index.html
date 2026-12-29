@@ -517,7 +517,7 @@ function historyMarkdown() {
 
 
 function showPage(page){$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="chat"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";}
-$("#go-chat").onclick=()=>showPage("chat");
+$("#go-chat").onclick=()=>switchCharacter(current.id);
 $("#go-scenarios").onclick=()=>showScenariosPage();
 $("#go-conv").onclick=()=>$("#conv-list").click();
 document.querySelector("header h1").onclick=()=>showPage("landing");
