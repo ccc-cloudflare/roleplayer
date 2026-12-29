@@ -876,9 +876,9 @@ async function startLive() {
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {
-      if (part.inlineData?.data) playLiveAudio(part.inlineData.data);
+      if (part.inlineData?.data) { live.aiTurn = true; playLiveAudio(part.inlineData.data); }
     }
-    if (sc.turnComplete) {
+    if (sc.turnComplete) { live.aiTurn = false; live.lastTurnEnd = Date.now();
       if (live.inText.trim()) history.push({ role: "user", content: s2t(live.inText.trim()) });
       if (live.outText.trim()) history.push({ role: "assistant", content: s2t(live.outText.trim()) });
       saveHistory();
@@ -964,14 +964,14 @@ async function setVision(mode) {
       cv.width = 640; cv.height = 480;
       ctx2.drawImage(vision.camVid, 0, 0, 640, 480);
     } else return;
-    if (live && live.ws.readyState === 1 && !live.sources.size) cv.toBlob(async (blob) => {
+    if (live && live.ws.readyState === 1 && !live.aiTurn && !live.sources.size && Date.now() - (live.lastTurnEnd || 0) > 1500) cv.toBlob(async (blob) => {
       if (!blob || !live || live.ws.readyState !== 1) return;
       const buf = new Uint8Array(await blob.arrayBuffer());
       let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
       live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
     }, "image/jpeg", 0.6);
   };
-  draw(); vision.timer = setInterval(draw, 2000);
+  draw(); vision.timer = setInterval(draw, 3000);
   if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
   setStatus("👁️ 畫面分享中（通話時每兩秒截圖一張給 AI，AI 講話時暫停送圖）");
 }
