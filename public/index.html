@@ -54,7 +54,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 </head>
 <body>
 <header>
-  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v3.6</small></h1>
+  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v4.0</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
@@ -77,8 +77,9 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <div id="photo-wrap" title="點一下隱藏/顯示"><video id="photo" src="./avatar-wife.mp4" poster="./avatar-wife.jpg" autoplay loop muted playsinline></video><div id="mouth-photo"></div><div id="photo-icon" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:15px;background:linear-gradient(160deg,#6b8cbc,#33507e);color:#fff;writing-mode:vertical-rl;letter-spacing:3px;text-shadow:0 1px 3px #0006"></div></div>
   <div id="avatar" style="display:none"></div>
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
-  <div id="mic-row"><label title="關閉回音消除，讓 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button id="send" class="primary" style="padding:8px 12px;border-radius:999px" title="送出">➤</button><button id="live-call" class="primary" style="padding:8px 12px;border-radius:999px" title="即時通話（Gemini Live，聲音對聲音）">📞</button><button id="go-chat" class="primary" style="padding:8px 12px;border-radius:999px">💬 AI對話</button></div>
+  <div id="mic-row"><label title="關閉回音消除，讓 聽到喇叭/影片聲音" style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input type="checkbox" id="no-echo" style="width:auto">🎤</label><span id="mic-meter" style="font-size:11px;color:#888;flex:1;overflow:hidden"></span><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button id="send" class="primary" style="padding:8px 12px;border-radius:999px" title="送出">➤</button><select id="vision" title="讓 AI 看畫面（通話中每秒截圖一張）" style="padding:8px 4px;border-radius:999px"><option value="off">👁️ 關閉</option><option value="cam">📷 鏡頭</option><option value="screen">🖥️ 螢幕</option><option value="both">📷🖥️ 兩個都要</option></select><button id="live-call" class="primary" style="padding:8px 12px;border-radius:999px" title="即時通話（Gemini Live，聲音對聲音）">📞</button><button id="go-chat" class="primary" style="padding:8px 12px;border-radius:999px">💬 AI對話</button></div>
   
+<canvas id="vision-preview" width="640" height="360" style="display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:160px;border-radius:10px;box-shadow:0 4px 16px #0005;z-index:5;background:#000"></canvas>
 </footer>
 
 <dialog id="age-gate" style="max-width:420px">
@@ -816,7 +817,7 @@ async function startLive() {
     generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
-      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。\n${attrsPrompt()}\n` +
+      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。如果收到畫面影像，那是主角的鏡頭或螢幕畫面（兩個都有時螢幕是主畫面、鏡頭在右下角小窗），自然地看著畫面聊，不要說看不到。\n${attrsPrompt()}\n` +
       "做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。嚴禁任何括號，包含（輕笑）（手指…）（聲音變低）這類，出現括號就是錯誤。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
@@ -927,6 +928,55 @@ function animateMouth() {
   })();
 }
 
+// ===== 👁️ 視覺：鏡頭/螢幕畫面，每秒截圖一張送給 Gemini Live =====
+let vision = { mode: "off", cam: null, screen: null, camVid: null, screenVid: null, timer: null };
+if (!navigator.mediaDevices?.getDisplayMedia) { for (const v of ["screen", "both"]) { const o = document.querySelector(`#vision option[value="${v}"]`); if (o) o.disabled = true; } }
+function stopVisionTracks() {
+  for (const st of [vision.cam, vision.screen]) if (st) st.getTracks().forEach(t => t.stop());
+  vision.cam = vision.screen = vision.camVid = vision.screenVid = null;
+  if (vision.timer) { clearInterval(vision.timer); vision.timer = null; }
+  $("#vision-preview").style.display = "none";
+}
+async function setVision(mode) {
+  stopVisionTracks(); vision.mode = mode;
+  if (mode === "off") return;
+  try {
+    if (mode === "cam" || mode === "both") {
+      vision.cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, facingMode: "user" } });
+      vision.camVid = document.createElement("video"); vision.camVid.muted = true; vision.camVid.playsInline = true;
+      vision.camVid.srcObject = vision.cam; await vision.camVid.play();
+    }
+    if (mode === "screen" || mode === "both") {
+      vision.screen = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      vision.screenVid = document.createElement("video"); vision.screenVid.muted = true; vision.screenVid.playsInline = true;
+      vision.screenVid.srcObject = vision.screen; await vision.screenVid.play();
+      vision.screen.getVideoTracks()[0].onended = () => { if (vision.mode === "screen") { $("#vision").value = "off"; setVision("off"); } else if (vision.mode === "both") { $("#vision").value = "cam"; setVision("cam"); } };
+    }
+  } catch { setStatus("👁️ 畫面分享被取消或不支援"); $("#vision").value = "off"; stopVisionTracks(); vision.mode = "off"; return; }
+  const cv = $("#vision-preview"); cv.style.display = "";
+  const draw = () => {
+    const ctx2 = cv.getContext("2d");
+    if (vision.screenVid) {
+      cv.width = 640; cv.height = 360;
+      ctx2.drawImage(vision.screenVid, 0, 0, 640, 360);
+      if (vision.camVid) { ctx2.drawImage(vision.camVid, 640 - 168, 360 - 128, 160, 120); ctx2.strokeStyle = "#fff"; ctx2.lineWidth = 3; ctx2.strokeRect(640 - 168, 360 - 128, 160, 120); }
+    } else if (vision.camVid) {
+      cv.width = 640; cv.height = 480;
+      ctx2.drawImage(vision.camVid, 0, 0, 640, 480);
+    } else return;
+    if (live && live.ws.readyState === 1) cv.toBlob(async (blob) => {
+      if (!blob || !live || live.ws.readyState !== 1) return;
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+      live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
+    }, "image/jpeg", 0.6);
+  };
+  draw(); vision.timer = setInterval(draw, 1000);
+  if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
+  setStatus("👁️ 畫面分享中（通話時每秒截圖一張給 AI）");
+}
+$("#vision").onchange = (e) => setVision(e.target.value);
+
 function stopLive(closeWs = true) {
   if (!live) return;
   const l = live; live = null;
@@ -937,6 +987,7 @@ function stopLive(closeWs = true) {
   l.ctx.close().catch(() => {});
   const btn = $("#live-call"); btn.textContent = "📞"; btn.classList.remove("on"); btn.title = "即時通話（Gemini Live，聲音對聲音）";
   $("#avatar").classList.remove("talking");
+  if (vision.mode !== "off") { $("#vision").value = "off"; setVision("off"); }
 
 }
 $("#no-echo").checked = localStorage.getItem("roleplayer-no-echo") === "1";
