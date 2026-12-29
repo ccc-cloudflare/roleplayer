@@ -848,7 +848,7 @@ async function startLive() {
           addMsg("ai", `📝 **板書：${fc.args?.topic || ""}**\n\n${fc.args?.content || ""}`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
         }
-        ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "板書已顯示在學生畫面上" } }] } }));
+        ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "板書已顯示，不要重複剛才說過的話，接著往下講" } }] } }));
       }
       return;
     }
