@@ -530,7 +530,7 @@ $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={sett
 
 document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 
-function renderLandingScenarios(){const pool=SCENARIOS.filter(x=>x.hero===current.id);$("#landing-scenarios").innerHTML=pool.length?pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.emoji} ${sc.name}</button>`).join(""):"";document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-scenario",b.dataset.sc);switchCharacter(current.id);});}
+function renderLandingScenarios(){const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===catOf(current));$("#landing-scenarios").innerHTML=pool.length?pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.emoji} ${sc.name}</button>`).join(""):"";document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-scenario",b.dataset.sc);switchCharacter(current.id);});}
 const _rc=renderCharacters;renderCharacters=function(){_rc();renderLandingScenarios();};
 renderLandingScenarios();
 $("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length});}catch{}}
