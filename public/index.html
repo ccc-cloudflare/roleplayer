@@ -54,7 +54,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 </head>
 <body>
 <header>
-  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v4.2</small></h1>
+  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v4.3</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
@@ -982,6 +982,7 @@ function stopVisionTracks() {
   for (const st of [vision.cam, vision.screen]) if (st) st.getTracks().forEach(t => t.stop());
   vision.cam = vision.screen = vision.camVid = vision.screenVid = null;
   if (vision.timer) { clearInterval(vision.timer); vision.timer = null; }
+  if (vision.audioCtx) { vision.audioCtx.close().catch(() => {}); vision.audioCtx = null; }
   $("#vision-preview").style.display = "none";
 }
 async function setVision(mode) {
@@ -994,10 +995,24 @@ async function setVision(mode) {
       vision.camVid.srcObject = vision.cam; await vision.camVid.play();
     }
     if (mode === "screen" || mode === "both") {
-      vision.screen = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      vision.screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       vision.screenVid = document.createElement("video"); vision.screenVid.muted = true; vision.screenVid.playsInline = true;
       vision.screenVid.srcObject = vision.screen; await vision.screenVid.play();
       vision.screen.getVideoTracks()[0].onended = () => { if (vision.mode === "screen") { visionLabel("off"); setVision("off"); } else if (vision.mode === "both") { visionLabel("cam"); setVision("cam"); } };
+      if (vision.screen.getAudioTracks().length) {
+        vision.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const asrc = vision.audioCtx.createMediaStreamSource(vision.screen);
+        const aproc = vision.audioCtx.createScriptProcessor(4096, 1, 1);
+        aproc.onaudioprocess = (e) => {
+          if (!live || live.ws.readyState !== 1) return;
+          const input = e.inputBuffer.getChannelData(0);
+          const ratio = vision.audioCtx.sampleRate / 16000;
+          const out = new Int16Array(Math.floor(input.length / ratio));
+          for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)])) * 0x7fff;
+          live.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
+        };
+        const mute = vision.audioCtx.createGain(); mute.gain.value = 0; asrc.connect(aproc); aproc.connect(mute); mute.connect(vision.audioCtx.destination);
+      }
     }
   } catch { setStatus("畫面分享被取消或不支援"); visionLabel("off"); stopVisionTracks(); vision.mode = "off"; return; }
   const cv = $("#vision-preview"); cv.style.display = "";
@@ -1020,7 +1035,7 @@ async function setVision(mode) {
   };
   draw(); vision.timer = setInterval(draw, 3000);
   if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
-  setStatus("👁️ 畫面分享中（通話時每兩秒截圖一張給 AI，AI 講話時暫停送圖）");
+  setStatus("👁️ 畫面分享中" + (vision.screen?.getAudioTracks().length ? "（含分頁音訊，AI 聽得到影片聲音）" : "") + "（通話時每三秒截圖一張給 AI，AI 講話時暫停送圖）");
 }
 
 
