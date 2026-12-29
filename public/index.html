@@ -383,7 +383,7 @@ function addMsg(cls, text, scroll = true) {
   if (scroll) chatEl.scrollTop = chatEl.scrollHeight;
   return d;
 }
-function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id, JSON.stringify(history.slice(-60))); }
+function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id, JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
 function loadHistory() {
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
   chatEl.innerHTML = "";
@@ -531,8 +531,8 @@ document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,stro
 function renderLandingScenarios(){const cat=$("#category").value||catOf(current);const pool=SCENARIOS.filter(x=>catOf(characters.find(c=>c.id===x.hero)||current)===cat);$("#landing-scenarios").innerHTML="<h3>🎬 劇本</h3>"+pool.map(sc=>`<button class="sc-chip" data-sc="${sc.id}" style="margin:4px">${sc.name}</button>`).join("");document.querySelectorAll("#landing-scenarios .sc-chip").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-scenario",b.dataset.sc);document.querySelectorAll("#landing-scenarios .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";});const chars=characters.filter(c=>catOf(c)===cat);$("#landing-characters").innerHTML="<h3>AI 角色</h3>"+chars.map(c=>`<button class="sc-chip" data-id="${c.id}" style="margin:4px">${c.name}</button>`).join("");document.querySelectorAll("#landing-characters .sc-chip").forEach(b=>b.onclick=()=>{current=characters.find(c=>c.id===b.dataset.id);localStorage.setItem("roleplayer-current",current.id);document.querySelectorAll("#landing-characters .sc-chip").forEach(x=>x.style.outline="");b.style.outline="2px solid #5a7aa8";});}
 const _rc=renderCharacters;renderCharacters=function(){_rc();renderLandingScenarios();};
 renderLandingScenarios();
-$("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length});}catch{}}
-$("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
+$("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length,t:+localStorage.getItem("roleplayer-updated-"+c.id)||0});}catch{}}
+items.sort((a,b)=>b.t-a.t);$("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
 document.querySelectorAll(".conv-item").forEach(b=>b.onclick=()=>{switchCharacter(b.dataset.id);$("#conv-dialog").close();});
 $("#conv-dialog").showModal();translateMenus(localStorage.getItem("roleplayer-lang")||"zh-TW");};
 
