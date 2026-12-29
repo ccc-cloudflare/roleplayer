@@ -52,7 +52,7 @@
   dialog button { padding:8px 16px; border-radius:10px; border:1px solid #0002; background:var(--bg); color:var(--text); cursor:pointer; }
   dialog button.primary { background:var(--accent); color:#fff; border:none; }
   dialog p.note { color:var(--muted); font-size:12px; line-height:1.5; }
-</style>
+dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px;background:inherit;display:flex;align-items:center;justify-content:space-between;padding:12px 0;z-index:2}dialog .dlg-close{border:none;background:none;font-size:20px;cursor:pointer}</style>
 </head>
 <body>
 <header>
@@ -157,7 +157,7 @@
   </div>
 </dialog>
 
-<dialog id="conv-dialog"><h3>💬 對話列表</h3><div id="conv-items"></div><button id="conv-close">關閉</button></dialog><dialog id="history-export">
+<dialog id="conv-dialog"><h3>💬 對話列表</h3><div id="conv-items"></div></dialog><dialog id="history-export">
   <strong>📋 聊天記錄 markdown</strong>
   <textarea id="history-text" rows="16" readonly style="font-family:monospace;font-size:13px;margin-top:10px"></textarea>
   <p id="history-msg" class="note"></p>
@@ -527,6 +527,8 @@ document.querySelector("header h1").style.cursor="pointer";
 showPage("landing");
 
 $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={settings:"#settings",edit:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
+
+document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 $("#conv-list").onclick=()=>{const items=[];for(const c of characters){try{const h=JSON.parse(localStorage.getItem("roleplayer-history-"+c.id)||"[]");if(h.some(m=>m.role==="user"))items.push({c,last:h[h.length-1]?.content||"",n:h.length});}catch{}}
 $("#conv-items").innerHTML=items.length?items.map(x=>`<button class="conv-item" data-id="${x.c.id}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:10px">${x.c.emoji} ${x.c.name} <small>(${x.n})</small><br><small>${x.last.slice(0,60)}</small></button>`).join(""):"<p>還沒有對話</p>";
 document.querySelectorAll(".conv-item").forEach(b=>b.onclick=()=>{switchCharacter(b.dataset.id);$("#conv-dialog").close();});
