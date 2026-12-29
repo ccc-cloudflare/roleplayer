@@ -54,7 +54,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 </head>
 <body>
 <header>
-  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v4.3</small></h1>
+  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v5.0</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
@@ -845,7 +845,7 @@ async function startLive() {
     generationConfig: { responseModalities: ["AUDIO"], temperature: 1.2,
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
     systemInstruction: { parts: [{ text:
-      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。如果收到畫面影像，那是主角的鏡頭或螢幕畫面（兩個都有時螢幕是主畫面、鏡頭在右下角小窗），自然地看著畫面聊，不要說看不到。\n${attrsPrompt()}\n` +
+      `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。如果收到畫面影像，那是主角的鏡頭或螢幕畫面（兩個都有時螢幕是主畫面、鏡頭在右下角小窗），自然地看著畫面聊，不要說看不到。如果收到位置訊息，那是主角目前的 GPS 位置和面對方向，可以配合畫面協助帶路導航、介紹周圍。\n${attrsPrompt()}\n` +
       "做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。嚴禁任何括號，包含（輕笑）（手指…）（聲音變低）這類，出現括號就是錯誤。" }] },
     inputAudioTranscription: {}, outputAudioTranscription: {},
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
@@ -983,6 +983,8 @@ function stopVisionTracks() {
   vision.cam = vision.screen = vision.camVid = vision.screenVid = null;
   if (vision.timer) { clearInterval(vision.timer); vision.timer = null; }
   if (vision.audioCtx) { vision.audioCtx.close().catch(() => {}); vision.audioCtx = null; }
+  if (vision.geoWatch != null) { navigator.geolocation?.clearWatch(vision.geoWatch); vision.geoWatch = null; }
+  if (vision.orientHandler) { removeEventListener("deviceorientationabsolute", vision.orientHandler); removeEventListener("deviceorientation", vision.orientHandler); vision.orientHandler = null; }
   $("#vision-preview").style.display = "none";
 }
 async function setVision(mode) {
@@ -1015,6 +1017,17 @@ async function setVision(mode) {
       }
     }
   } catch { setStatus("畫面分享被取消或不支援"); visionLabel("off"); stopVisionTracks(); vision.mode = "off"; return; }
+  // GPS 位置 + 羅盤方向（帶路導航用）
+  vision.pos = null; vision.compass = null; vision.lastLocSent = 0;
+  if (navigator.geolocation) vision.geoWatch = navigator.geolocation.watchPosition(
+    (pos) => { vision.pos = pos.coords; }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
+  vision.orientHandler = (e) => {
+    if (e.webkitCompassHeading != null) vision.compass = e.webkitCompassHeading;
+    else if (e.alpha != null) vision.compass = (360 - e.alpha) % 360;
+  };
+  if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {});
+  addEventListener("deviceorientationabsolute", vision.orientHandler);
+  addEventListener("deviceorientation", vision.orientHandler);
   const cv = $("#vision-preview"); cv.style.display = "";
   const draw = () => {
     const ctx2 = cv.getContext("2d");
@@ -1032,6 +1045,13 @@ async function setVision(mode) {
       let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
       live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
     }, "image/jpeg", 0.6);
+    if (live && live.ws.readyState === 1 && !live.aiTurn && vision.pos && Date.now() - vision.lastLocSent > 15000) {
+      vision.lastLocSent = Date.now();
+      const dirs = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
+      const head = vision.compass != null ? vision.compass : vision.pos.heading;
+      const headTxt = head != null && !isNaN(head) ? `，面對${dirs[Math.round(head / 45) % 8]}方（${Math.round(head)}°）` : "";
+      live.ws.send(JSON.stringify({ realtimeInput: { text: `（系統訊息：主角目前位置 緯度 ${vision.pos.latitude.toFixed(5)}、經度 ${vision.pos.longitude.toFixed(5)}${headTxt}）` } }));
+    }
   };
   draw(); vision.timer = setInterval(draw, 3000);
   if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
