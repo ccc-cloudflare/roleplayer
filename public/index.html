@@ -837,7 +837,7 @@ async function startLive() {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
       };
       src.connect(proc); proc.connect(ctx.destination);
-      ws.send(JSON.stringify({ realtimeInput: { text: "（接續上一次對話和劇本，不要重新開始，自然接著聊）" } }));
+      const hist=history.slice(-20).map(m=>`${m.role==="user"?"主人":m.role==="system"?"系統":"AI"}：${m.content}`).join("\n");ws.send(JSON.stringify({ realtimeInput: { text: `（接續上一次對話，不要重新開始。以下是之前對話：\n${hist}）` } }));
       return;
     }
     if (msg.toolCall?.functionCalls) {
