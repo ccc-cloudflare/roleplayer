@@ -520,7 +520,7 @@ function showPage(page){$("#landing").style.display=page==="landing"?"":"none";$
 $("#go-chat").onclick=()=>{switchCharacter(current.id);const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));if(sc){history.push({role:"system",content:`🎬 劇本開始：${sc.name} — ${sc.text}`});saveHistory();loadHistory();}};
 $("#go-scenarios").onclick=()=>showScenariosPage();
 $("#go-conv").onclick=()=>$("#conv-list").click();
-document.querySelector("header h1").onclick=()=>showPage("landing");
+document.querySelector("header h1").onclick=()=>{if(typeof stopLive==="function")stopLive();showPage("landing");};
 document.querySelector("header h1").style.cursor="pointer";
 showPage("landing");
 
