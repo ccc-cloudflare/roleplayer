@@ -59,7 +59,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <div class="sp"></div>
   <div class="sp"></div>
   
-  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
+  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="memory">🧠 長期記憶</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" style="display:none" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" style="display:none" title="劇本">🎬</button><button class="round" id="help-btn" style="display:none" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="conv-list" style="display:none" title="對話列表">💬</button><button class="round" id="export-history" style="display:none" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" style="display:none" title="清除對話">🗑️</button>
@@ -722,7 +722,7 @@ function historyMarkdown() {
 }
 
 
-function showPage(page){document.querySelectorAll('#menu option[value="edit"],#menu option[value="conv"],#menu option[value="export"],#menu option[value="clear"]').forEach(o=>o.style.display=page==="chat"?"":"none");if(page!=="chat")hideBoard();if(page!=="chat"&&typeof stopLive==="function")try{stopLive()}catch{};$("#home").style.display=page==="home"?"":"none";$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="home"?"none":"";document.querySelectorAll("footer > *:not(#mic-row):not(#vision-preview):not(#avatar)").forEach(e=>e.style.display=page==="chat"?"":"none");document.querySelectorAll("#mic-row > *:not(#go-chat)").forEach(e=>e.style.display=page==="chat"?"":"none");$("#mic-row").style.justifyContent=page==="chat"?"":"center";$("#go-chat").style.display=page==="landing"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";document.body.style.paddingBottom=document.querySelector("footer").offsetHeight+"px";if(page==="chat")chatEl.scrollTop=chatEl.scrollHeight;}
+function showPage(page){document.querySelectorAll('#menu option[value="edit"],#menu option[value="conv"],#menu option[value="export"],#menu option[value="clear"],#menu option[value="memory"]').forEach(o=>o.style.display=page==="chat"?"":"none");if(page!=="chat")hideBoard();if(page!=="chat"&&typeof stopLive==="function")try{stopLive()}catch{};$("#home").style.display=page==="home"?"":"none";$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="home"?"none":"";document.querySelectorAll("footer > *:not(#mic-row):not(#vision-preview):not(#avatar)").forEach(e=>e.style.display=page==="chat"?"":"none");document.querySelectorAll("#mic-row > *:not(#go-chat)").forEach(e=>e.style.display=page==="chat"?"":"none");$("#mic-row").style.justifyContent=page==="chat"?"":"center";$("#go-chat").style.display=page==="landing"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";document.body.style.paddingBottom=document.querySelector("footer").offsetHeight+"px";if(page==="chat")chatEl.scrollTop=chatEl.scrollHeight;}
 $("#go-chat").onclick=()=>{switchCharacter(current.id);const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));if(sc){history.push({role:"system",content:`🎬 場景開始：${sc.name} — ${sc.text}`});saveHistory();loadHistory();}};
 $("#go-scenarios").onclick=()=>showScenariosPage();
 document.querySelector("header h1").onclick=()=>{if(typeof stopLive==="function")try{stopLive()}catch{};showPage("home");
@@ -768,7 +768,7 @@ document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
   switchCharacter(hero);
 });
 
-$("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={settings:"#settings",edit:"#edit",voice:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
+$("#menu").onchange=e=>{const v=e.target.value;e.target.value="";if(v==="memory"){try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]");showBoard("長期記憶",m.length?m.map(x=>"- "+x).join("\n"):"（還沒有長期記憶）");}catch{showBoard("長期記憶","（還沒有長期記憶）");}return;}const map={settings:"#settings",edit:"#edit",voice:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
 
 document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 
@@ -809,7 +809,7 @@ async function sendText() {
   if (!text || sending) return;
   input.value = "";
   addMsg("me", text);
-  history.push({ role: "user", content: text }); saveHistory();
+  history.push({ role: "user", content: text }); saveHistory(); autoMemory(text);
   if (live && live.ws.readyState === 1) {
     live.ws.send(JSON.stringify({ realtimeInput: { text } }));
     return;
@@ -861,6 +861,7 @@ function getAttrs(id) {
   const mbtis=["INTJ","INTP","ENTJ","ENTP","INFJ","INFP","ENFJ","ENFP","ISTJ","ISFJ","ESTJ","ESFJ","ISTP","ISFP","ESTP","ESFP"];const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0);try { return { ...def, mbti: mbtis[h%16], persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
   catch { return { ...def, mbti: "", persona: "" }; }
 }
+function autoMemory(text){ if(current.id!=="assistant")return; if(!/記住|記下來|記得|提醒我|我是|我明天|我今天/.test(text))return; try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]"); const note=text.trim().slice(0,120); if(note&&!m.includes(note)){m.push(note);localStorage.setItem("roleplayer-memory-assistant",JSON.stringify(m.slice(-200)));}}catch{} }
 function attrsPrompt() {
   const a = getAttrs(current.id);
   const rolePersona = current.persona ? current.persona + "\n" : "";
@@ -1287,7 +1288,7 @@ async function startLive() {
       if (part.inlineData?.data) { live.aiTurn = true; live.lastAiAudio = Date.now(); playLiveAudio(part.inlineData.data); }
     }
     if (sc.turnComplete) { live.aiTurn = false; live.lastTurnEnd = Date.now();
-      if (live.inText.trim()) history.push({ role: "user", content: s2t(live.inText.trim()) });
+      if (live.inText.trim()) { history.push({ role: "user", content: s2t(live.inText.trim()) }); autoMemory(s2t(live.inText.trim())); }
       if (live.outText.trim()) history.push({ role: "assistant", content: s2t(live.outText.trim()) });
       saveHistory();
       live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null;
