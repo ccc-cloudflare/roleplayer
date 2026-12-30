@@ -546,6 +546,7 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 })();
 
 function addMsg(cls, text, scroll = true) {
+  if (current && current.id === "interpreter" && (cls === "ai" || cls === "user")) cls = /[\u4e00-\u9fff]/.test(text) ? "ai" : "user";
   if (cls === "ai" && text.includes("write_board")) {
     try {
       const cm = text.match(/"content"\s*:\s*"((?:\\.|[^"\\])*)"/);
