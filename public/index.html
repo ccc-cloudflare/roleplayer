@@ -33,6 +33,7 @@
   #chat { flex:1; overflow-y:auto; padding:8px 14px 16px; display:flex; flex-direction:column; gap:8px; }
   .msg { max-width:82%; padding:9px 13px; border-radius:16px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
   .msg.ai { background:var(--card); align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 1px 3px #0001; }
+  .msg.interp-ai { background:#e8f5e9; align-self:flex-start; margin-left:36px; border-bottom-left-radius:4px; box-shadow:0 1px 3px #0001; }
   .msg.me { background:var(--me); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
   #status { text-align:center; color:var(--muted); font-size:13px; min-height:18px; padding:2px; }
   footer { position:fixed;bottom:0;left:0;right:0;background:inherit;padding:10px 12px calc(14px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto; align-items:center; gap:8px; box-sizing:border-box; width:100%; } #photo-wrap{grid-row:1/3;align-self:end} #text{grid-column:2/4} #mic-row{grid-column:2/4; display:flex; align-items:flex-end; gap:8px}
@@ -1294,10 +1295,10 @@ async function startLive() {
         if (!live.heardBubble) live.heardBubble = addMsg("ai", "");
         if (hm) { live.heardBubble.textContent = s2t(hm[1].trim()); live.heardBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(hm[1]) ? "ai" : "me"); }
         live.outBubble.textContent = tm ? s2t(tm[1].trim()) : "";
-        if (tm) live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(tm[1]) ? "ai" : "me");
+        if (tm) live.outBubble.className = "msg interp-ai";
       } else {
         live.outBubble.textContent = s2t(live.outText);
-        if (current.id === "interpreter") live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(live.outText) ? "ai" : "me");
+        if (current.id === "interpreter") live.outBubble.className = "msg interp-ai";
       }
       chatEl.scrollTop = chatEl.scrollHeight;
     }
