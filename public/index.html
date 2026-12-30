@@ -1242,8 +1242,6 @@ async function startLive() {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
       };
       src.connect(proc); proc.connect(ctx.destination);
-      if (current.id === "interpreter") ws.send(JSON.stringify({ realtimeInput: { text: "（開始同步口譯。先問：請問你們要翻譯哪兩種語言？使用者回答後只說我現在正在翻譯 X 和 Y，之後每一句只翻譯成另一種語言，不回答、不閒聊、不打招呼。）" } }));
-      else { const hist=history.slice(-20).map(m=>`${m.role==="user"?"主角":m.role==="system"?"系統":"AI"}：${m.content}`).join("\n");ws.send(JSON.stringify({ realtimeInput: { text: `（接續上一次對話，不要重新開始，也不要重複你最後說過的話，直接自然接著聊。以下是之前對話：\n${hist}）` } })); }
       return;
     }
     if (msg.toolCall?.functionCalls) {
