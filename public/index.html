@@ -1209,7 +1209,7 @@ async function startLive() {
         const input = e.inputBuffer.getChannelData(0);
         let peak = 0; for (let i = 0; i < input.length; i += 16) peak = Math.max(peak, Math.abs(input[i]));
         if (peak > 0.08 && live) live.userTalkUntil = Date.now() + 800;
-        if ((live.aiTurn || live.sources.size) && peak < 0.25) return;
+        if ((live.aiTurn || live.sources.size || Date.now() - (live.lastAiAudio || 0) < 400) && peak < 0.35) return;
         const ratio = ctx.sampleRate / 16000;
         const out = new Int16Array(Math.floor(input.length / ratio));
         for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, input[Math.floor(i * ratio)])) * 0x7fff;
@@ -1258,7 +1258,7 @@ async function startLive() {
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {
-      if (part.inlineData?.data) { live.aiTurn = true; playLiveAudio(part.inlineData.data); }
+      if (part.inlineData?.data) { live.aiTurn = true; live.lastAiAudio = Date.now(); playLiveAudio(part.inlineData.data); }
     }
     if (sc.turnComplete) { live.aiTurn = false; live.lastTurnEnd = Date.now();
       if (live.inText.trim()) history.push({ role: "user", content: s2t(live.inText.trim()) });
