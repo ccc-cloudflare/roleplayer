@@ -864,7 +864,18 @@ function transcribeLocal(pcm, rate) {
       cur = v; curStart = i;
     }
   }
-  return { bpm: 60, notes };
+  // 合併同音高小間隔，延長到下一個音（連奏）
+  const merged = [];
+  for (const n of notes) {
+    const last = merged[merged.length - 1];
+    if (last && last[1] === n[1] && n[0] - (last[0] + last[2]) < 0.25) last[2] = +(n[0] + n[2] - last[0]).toFixed(2);
+    else merged.push([...n]);
+  }
+  for (let i = 0; i < merged.length - 1; i++) {
+    const gap = merged[i + 1][0] - (merged[i][0] + merged[i][2]);
+    if (gap > 0 && gap < 0.35) merged[i][2] = +(merged[i][2] + gap).toFixed(2);
+  }
+  return { bpm: 60, notes: merged };
 }
 
 // 🎹 鋼琴伴奏：Gemini 寫音符，Web Audio 合成播放
