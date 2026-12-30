@@ -87,7 +87,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <input id="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
   <div id="mic-row"><button class="round" id="replay-score" title="重播上次轉譜" style="display:none">▶️</button><button class="round" id="piano-toggle" title="顯示/隱藏鍵盤" style="display:none">🎹</button><button class="round" id="sing2score" title="唱一段，轉成鋼琴樂譜">🎼</button><button id="send" class="primary" style="padding:8px 12px;border-radius:999px" title="送出">➤</button><span style="position:relative"><button id="vision-btn" class="primary" title="讓 AI 看畫面（通話中每三秒截圖一張）" style="display:flex;align-items:center;gap:4px;padding:8px 12px;border-radius:999px;font-size:16px;cursor:pointer"><svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4 Q12 14 22 4"/><path d="M5 8 L4 12"/><path d="M12 10 L12 14"/><path d="M19 8 L20 12"/></svg> 不分享影音</button><span id="vision-menu" style="display:none;position:absolute;bottom:calc(100% + 6px);right:0;background:#fff;border:1px solid #ccc;border-radius:12px;box-shadow:0 4px 16px #0003;padding:6px;z-index:9;min-width:140px"></span></span><button id="live-call" class="primary" style="padding:8px 12px;border-radius:999px" title="即時通話（Gemini Live，聲音對聲音）">📞</button><button id="go-chat" class="primary" style="padding:8px 12px;border-radius:999px">💬 AI對話</button></div>
   
-<canvas id="vision-preview" width="640" height="360" style="display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:160px;border-radius:10px;box-shadow:0 4px 16px #0005;z-index:5;background:#000"></canvas>
+<canvas id="vision-preview" width="640" height="360" style="display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));width:160px;border-radius:10px;box-shadow:0 4px 16px #0005;z-index:5;background:#000"></canvas><button id="vision-thumb" title="顯示分享預覽" style="display:none;position:fixed;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:5;border-radius:50%;width:44px;height:44px;font-size:20px;background:#33507e;color:#fff;border:none;cursor:pointer">📺</button>
 </footer>
 
 <dialog id="age-gate" style="max-width:420px">
@@ -1333,6 +1333,8 @@ buildVisionMenu();
   cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); drag = { x: e.clientX - r.left, y: e.clientY - r.top }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener("pointermove", (e) => { if (!drag) return; cv.style.left = (e.clientX - drag.x) + "px"; cv.style.top = (e.clientY - drag.y) + "px"; cv.style.right = "auto"; cv.style.bottom = "auto"; });
   cv.addEventListener("pointerup", () => drag = null);
+  cv.addEventListener("dblclick", () => { cv.style.display = "none"; $("#vision-thumb").style.display = ""; });
+  $("#vision-thumb").onclick = () => { cv.style.display = ""; $("#vision-thumb").style.display = "none"; };
 })();
 $("#vision-btn").onclick = (e) => { e.stopPropagation(); const m = $("#vision-menu"); m.style.display = m.style.display === "none" ? "" : "none"; };
 document.addEventListener("click", () => { $("#vision-menu").style.display = "none"; });
@@ -1343,7 +1345,7 @@ function stopVisionTracks() {
   if (vision.audioCtx) { vision.audioCtx.close().catch(() => {}); vision.audioCtx = null; }
   if (vision.geoWatch != null) { navigator.geolocation?.clearWatch(vision.geoWatch); vision.geoWatch = null; }
   if (vision.orientHandler) { removeEventListener("deviceorientationabsolute", vision.orientHandler); removeEventListener("deviceorientation", vision.orientHandler); vision.orientHandler = null; }
-  $("#vision-preview").style.display = "none";
+  $("#vision-preview").style.display = "none"; const vt = $("#vision-thumb"); if (vt) vt.style.display = "none";
 }
 async function setVision(mode) {
   stopVisionTracks(); vision.mode = mode;
