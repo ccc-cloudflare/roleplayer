@@ -339,6 +339,15 @@ export default {
         return json({ videoId: m ? m[1] : null });
       } catch { return json({ videoId: null }); }
     }
+    if (url.pathname === "/api/img") {
+      const q = url.searchParams.get("q") || "";
+      try {
+        const r = await fetch("https://www.bing.com/images/search?q=" + encodeURIComponent(q) + "&form=HDRSC2", { headers: { "user-agent": "Mozilla/5.0" } });
+        const html = await r.text();
+        const urls = [...html.matchAll(/murl&quot;:&quot;(https:[^&]+?)&quot;/g)].map(m => m[1]).slice(0, 6);
+        return json({ urls });
+      } catch { return json({ urls: [] }); }
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);
