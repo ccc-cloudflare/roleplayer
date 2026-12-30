@@ -1224,7 +1224,7 @@ async function startLive() {
       { name: "save_memory", description: "把主角的重要事項存成長期記憶（習慣、行程、家人、待辦、喜好），之後每次對話都記得。",
         parameters: { type: "OBJECT", properties: { note: { type: "STRING", description: "要記住的事項，一句話" } },
           required: ["note"] } },
-      { name: "search_web", description: "上網搜尋資料（歌詞、知識、新聞），回傳標題、摘要和網址。需要查資料時先用這個，再用 fetch_page 抓需要的頁面。",
+      { name: "search_web", description: "上網搜尋資料（歌詞、知識、新聞），回傳標題、摘要和網址。需要查資料時先用這個，再用 fetch_page 抓需要的頁面。如果搜不到，請用 write_board 把 Google 搜尋連結寫在板書上（例如 https://www.google.com/search?q=西海情歌+歌詞），請主角點連結查到後把內容貼回來，不要自己編。",
         parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "搜尋關鍵字" } },
           required: ["query"] } },
       { name: "fetch_page", description: "抓取網頁文字內容並顯示在板書（歌詞、文章、資料）。網站禁止內嵌或要看文字內容時用這個，不要說被擋住。",
