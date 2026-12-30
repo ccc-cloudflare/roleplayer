@@ -437,6 +437,7 @@ _img`);
   } catch (e) { outEl.textContent = "❌ " + e.message; }
 }
 function runJS(code, outEl, isHtml) {
+  code = code.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
   outEl.innerHTML = "";
   const frame = document.createElement("iframe");
   frame.sandbox = "allow-scripts";
