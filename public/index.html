@@ -1268,7 +1268,7 @@ async function startLive() {
         const endedAt = Date.now();
         setTimeout(() => {
           if (live && live.ws.readyState === 1 && !live.aiTurn && (live.userTalkUntil || 0) < endedAt)
-            live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角沒有講話，請你不要停，繼續自然地講下去，不要等主角回應，也不要重複剛才說過的話）" } }));
+            live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角沒有講話。如果你想繼續講下去，就每隔幾秒自然地再講一句，不要等主角回應，也不要重複剛才說過的話；如果沒什麼想說的，就安靜陪著，不用硬講）" } }));
         }, 3500);
       }
     }
