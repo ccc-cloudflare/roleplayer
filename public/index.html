@@ -646,7 +646,7 @@ function saveCustoms() {
 }
 $("#edit").onclick = () => { delete $("#editor").dataset.newChar;
   $("#c-name").value = current.name;
-  $("#c-gender").value = current.gender || (["ai-husband","ai-boyfriend","ai-ambiguous-bf","ai-crush-bf","ai-lover","ai-fwb-m","ai-normal-bf","ai-ex-husband"].includes(current.id) ? "male" : "female");
+  $("#c-gender").value = current.gender || (["Puck","Charon","Fenrir","Orus"].includes(current.voice) ? "male" : "female");
   $("#c-delete").style.display = "";
   fillAttrs(); $("#editor").showModal();
 };
