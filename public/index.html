@@ -775,7 +775,7 @@ document.getElementById("sing2score").onclick = async () => {
       bar.innerHTML = "";
       const mk = (label, val) => { const b = document.createElement("button"); b.textContent = label;
         b.style.cssText = "background:#fff;color:#33507e;border:0;border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer";
-        b.onclick = () => { if (val === "play") { new Audio(url).play(); } else { bar.remove(); resolve(val); } };
+        b.onclick = () => { if (val === "play") { b.disabled = true; b.style.opacity = "0.5"; const a = new Audio(url); a.onended = () => { b.disabled = false; b.style.opacity = ""; }; a.play(); } else { bar.remove(); resolve(val); } };
         bar.appendChild(b); };
       mk("▶️ 播放錄音", "play"); mk("🎼 轉樂譜", "score"); mk("✕", "cancel");
     });
