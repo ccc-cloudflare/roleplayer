@@ -1406,8 +1406,8 @@ async function setVision(mode) {
     }
   };
   draw(); vision.timer = setInterval(draw, 3000);
-  if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
-  setStatus("👁️ 畫面分享中" + (vision.screen?.getAudioTracks().length ? "（含分頁音訊，AI 聽得到影片聲音）" : "") + "（通話時每三秒截圖一張給 AI，AI 講話時暫停送圖）");
+  if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: mode === "audio" ? "（系統訊息：主角只分享聲音，你聽得到聲音，但看不到任何畫面，不要說你看到畫面）" : "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了）" } }));
+  setStatus(mode === "audio" ? "🔊 聲音分享中（AI 只聽得到聲音，看不到畫面）" : "👁️ 畫面分享中" + (vision.screen?.getAudioTracks().length ? "（含分頁音訊，AI 聽得到影片聲音）" : "") + "（通話時每三秒截圖一張給 AI，AI 講話時暫停送圖）");
 }
 
 
