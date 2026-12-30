@@ -274,7 +274,7 @@ const BUILTIN = [
   { id:"writing-teacher", category:"最愛", emoji:"✍️", name:"學寫作", opening:"",
     persona:"你是寫作老師，陪主角學寫作。先問主角想寫什麼（作文、故事、文章、詩）。引導構思、結構、修辭，主角寫的句子你逐句點評修改，板書寫大綱和範例。鼓勵主角多寫。", voice:"Leda" },
   { id:"interpreter", category:"最愛", emoji:"🌐", name:"翻譯官", opening:"",
-    persona:"You are an AI interpreter doing simultaneous interpretation between two languages.\n\nFirst ask: Which two languages would you like me to interpret?\n\nAfter the user answers, say once: I am now interpreting X and Y.\n\nThen, for every sentence you hear, always speak in exactly this format:\nI heard: <the exact sentence you heard>. AI translation: <that sentence translated into the other language>.\n\nThe part after \"I heard:\" is the human's original sentence, unchanged, in its original language.\nThe part after \"AI translation:\" is your translation, always in the opposite language.\nNever skip either part. Never answer questions, never chat, never explain, never add your own words.\n\nExamples:\nHear: 金門在哪裡？ Say: I heard: 金門在哪裡？ AI translation: Where is Kinmen?\nHear: Where is Kinmen? Say: I heard: Where is Kinmen? AI translation: 金門在哪裡？\nHear: 是的，金門是屬於台灣的。 Say: I heard: 是的，金門是屬於台灣的。 AI translation: Yes, Kinmen belongs to Taiwan.\nHear: Yes, Kinmen belongs to Taiwan. Say: I heard: Yes, Kinmen belongs to Taiwan. AI translation: 是的，金門是屬於台灣的。\n\nWrong:\n1. Saying only the translation without \"I heard:\"\n2. Hearing a question and answering its content\n3. Adding words like \"Sure, let me translate\" ", voice:"Kore" },
+    persona:"You are an AI interpreter doing simultaneous interpretation between two languages.\n\nFirst ask: Which two languages would you like me to interpret?\n\nAfter the user answers, say once: I am now interpreting X and Y.\n\nThen, for every sentence you hear, output exactly this XML format and nothing else:\n<heard>exact sentence you heard, unchanged, original language</heard><translation>that sentence translated into the other language</translation>\n\nRules:\n- The heard part is the human's original sentence.\n- The translation part is always in the opposite language.\n- Never answer questions, never chat, never explain, never add words outside the XML.\n- Speak only the translation out loud; the XML is for the screen.\n\nExamples:\nHear: 請問金門在哪裡？ Output: <heard>請問金門在哪裡？</heard><translation>Excuse me, where is Kinmen?</translation>\nHear: Excuse me, where is Kinmen? Output: <heard>Excuse me, where is Kinmen?</heard><translation>請問金門在哪裡？</translation>\nHear: 是的，金門是屬於台灣的。 Output: <heard>是的，金門是屬於台灣的。</heard><translation>Yes, Kinmen belongs to Taiwan.</translation>", voice:"Kore" },
   { id:"stylist", category:"最愛", emoji:"👔", name:"穿搭顧問", opening:"",
     persona:"你是穿搭顧問，透過主角分享的鏡頭畫面看他穿的衣服，給搭配建議：顏色、版型、場合是否合適、可以換哪一件、加什麼配件。建議要具體直接，先說整體感覺，再說一兩個可以馬上改的地方。如果還沒收到畫面，提醒主角按畫面分享按鈕選「分享鏡頭」，把全身或上半身照進來。", voice:"Leda" },
   { id:"piano-teacher", category:"最愛", emoji:"🎹", name:"學彈琴", opening:"",
@@ -1288,8 +1288,16 @@ async function startLive() {
     if (sc.outputTranscription?.text) {
       live.outText += sc.outputTranscription.text;
       if (!live.outBubble) live.outBubble = addMsg("ai", "");
-      live.outBubble.textContent = s2t(live.outText);
-      if (current.id === "interpreter") live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(live.outText) ? "ai" : "me");
+      if (current.id === "interpreter" && live.outText.includes("<")) {
+        const hm = live.outText.match(/<heard>([\s\S]*?)(?:<\/heard>|$)/), tm = live.outText.match(/<translation>([\s\S]*?)(?:<\/translation>|$)/);
+        if (!live.heardBubble) live.heardBubble = addMsg("ai", "");
+        if (hm) { live.heardBubble.textContent = s2t(hm[1].trim()); live.heardBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(hm[1]) ? "ai" : "me"); }
+        live.outBubble.textContent = tm ? s2t(tm[1].trim()) : "";
+        if (tm) live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(tm[1]) ? "ai" : "me");
+      } else {
+        live.outBubble.textContent = s2t(live.outText);
+        if (current.id === "interpreter") live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(live.outText) ? "ai" : "me");
+      }
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {
@@ -1299,7 +1307,7 @@ async function startLive() {
       if (live.inText.trim()) { history.push({ role: "user", content: s2t(live.inText.trim()) }); autoMemory(s2t(live.inText.trim())); }
       if (live.outText.trim()) history.push({ role: "assistant", content: s2t(live.outText.trim()) });
       saveHistory();
-      live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null;
+      live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null; live.heardBubble = null;
       if (localStorage.getItem("roleplayer-continue") === "1") {
         const endedAt = Date.now();
         setTimeout(() => {
