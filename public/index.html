@@ -1360,7 +1360,7 @@ langSel.onchange=()=>{localStorage.setItem("roleplayer-lang",langSel.value);loca
 const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplayer-lang",lang2.value);location.hash="#scenarios";location.reload();};}
 </script>
 
-<div id="piano" style="display:none;position:fixed;left:0;right:0;bottom:118px;z-index:7;background:#222;padding:8px 6px 6px">
+<div id="piano" style="display:none;position:fixed;left:0;right:0;top:52px;z-index:7;background:#222;padding:8px 6px 6px">
   <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;padding:0 4px 6px">
     <span id="piano-seq">🎹 點琴鍵或用電腦鍵盤彈（白鍵 A S D F G H J K L ;，黑鍵 W E T Y U O P，Z/X 切換八度）</span>
     <button id="piano-send" style="background:#33507e;color:#fff;border:0;border-radius:999px;padding:5px 14px;cursor:pointer">傳給老師（Enter）</button>
