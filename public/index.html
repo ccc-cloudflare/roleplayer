@@ -546,7 +546,7 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 })();
 
 function addMsg(cls, text, scroll = true) {
-  if (current && current.id === "interpreter" && (cls === "ai" || cls === "user")) cls = /[\u4e00-\u9fff]/.test(text) ? "ai" : "user";
+  if (current && current.id === "interpreter" && (cls === "ai" || cls === "user" || cls === "me")) cls = /[\u4e00-\u9fff]/.test(text) ? "ai" : "me";
   if (cls === "ai" && text.includes("write_board")) {
     try {
       const cm = text.match(/"content"\s*:\s*"((?:\\.|[^"\\])*)"/);
@@ -1281,12 +1281,14 @@ async function startLive() {
       live.inText += sc.inputTranscription.text;
       if (!live.inBubble) live.inBubble = addMsg("me", "");
       live.inBubble.textContent = s2t(live.inText);
+      if (current.id === "interpreter") live.inBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(live.inText) ? "ai" : "me");
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     if (sc.outputTranscription?.text) {
       live.outText += sc.outputTranscription.text;
       if (!live.outBubble) live.outBubble = addMsg("ai", "");
       live.outBubble.textContent = s2t(live.outText);
+      if (current.id === "interpreter") live.outBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(live.outText) ? "ai" : "me");
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {
