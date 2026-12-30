@@ -134,6 +134,8 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <input type="range" id="attr-mood" min="0" max="100" step="1">
   <label>🔥 性慾值 <span id="attr-libido-val"></span>（0 完全沒興趣 → 100 非常想要）</label>
   <input type="range" id="attr-libido" min="0" max="100" step="1">
+  <label>🗣️ 說話長度 <span id="attr-verbosity-val"></span>（0 很短 → 100 完整講一段）</label>
+  <input type="range" id="attr-verbosity" min="0" max="100" step="1">
   <label>🧩 MBTI</label><select id="attr-mbti"><option value="">（未設定）</option><option value="INTJ">INTJ 建築師</option><option value="INTP">INTP 邏輯學家</option><option value="ENTJ">ENTJ 指揮官</option><option value="ENTP">ENTP 辯論家</option><option value="INFJ">INFJ 提倡者</option><option value="INFP">INFP 調停者</option><option value="ENFJ">ENFJ 主人公</option><option value="ENFP">ENFP 競選者</option><option value="ISTJ">ISTJ 物流師</option><option value="ISFJ">ISFJ 守衛者</option><option value="ESTJ">ESTJ 總經理</option><option value="ESFJ">ESFJ 執政官</option><option value="ISTP">ISTP 鑑賞家</option><option value="ISFP">ISFP 探險家</option><option value="ESTP">ESTP 企業家</option><option value="ESFP">ESFP 表演者</option></select>
   <label>🎭 性格 persona</label><textarea id="attr-persona" rows="4" placeholder="填寫這個角色的性格…"></textarea>
   <div class="row">
@@ -855,7 +857,7 @@ $("#send").onclick = sendText;
 // 📊 角色屬性：好感度/元氣值/情緒值
 function getAttrs(id) {
   const c=characters.find(x=>x.id===id);const cat=c?catOf(c):"男女";
-  const def={"最愛":{affection:60,energy:80,mood:70,libido:0},"男女":{affection:80,energy:70,mood:80,libido:70},"上課":{affection:60,energy:70,mood:70,libido:10},"專家":{affection:50,energy:60,mood:60,libido:10},"家人":{affection:80,energy:60,mood:70,libido:5},"公司":{affection:50,energy:60,mood:60,libido:20},"生活":{affection:60,energy:70,mood:70,libido:30},"政治":{affection:40,energy:70,mood:50,libido:10},"個性":{affection:60,energy:70,mood:70,libido:40},"職業":{affection:50,energy:60,mood:60,libido:30},"自訂":{affection:60,energy:70,mood:70,libido:50}}[cat]||{affection:60,energy:70,mood:70,libido:50};
+  const def={"最愛":{affection:60,energy:80,mood:70,libido:0,verbosity:70},"男女":{affection:80,energy:70,mood:80,libido:70,verbosity:30},"上課":{affection:60,energy:70,mood:70,libido:10,verbosity:90},"專家":{affection:50,energy:60,mood:60,libido:10,verbosity:80},"家人":{affection:80,energy:60,mood:70,libido:5,verbosity:40},"公司":{affection:50,energy:60,mood:60,libido:20,verbosity:50},"生活":{affection:60,energy:70,mood:70,libido:30,verbosity:40},"政治":{affection:40,energy:70,mood:50,libido:10,verbosity:60},"個性":{affection:60,energy:70,mood:70,libido:40,verbosity:40},"職業":{affection:50,energy:60,mood:60,libido:30,verbosity:50},"自訂":{affection:60,energy:70,mood:70,libido:50,verbosity:50}}[cat]||{affection:60,energy:70,mood:70,libido:50,verbosity:50};
   const mbtis=["INTJ","INTP","ENTJ","ENTP","INFJ","INFP","ENFJ","ENFP","ISTJ","ISFJ","ESTJ","ESFJ","ISTP","ISFP","ESTP","ESFP"];const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0);try { return { ...def, mbti: mbtis[h%16], persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
   catch { return { ...def, mbti: "", persona: "" }; }
 }
@@ -870,6 +872,7 @@ function attrsPrompt() {
     (a.mbti ? `你的 MBTI 是 ${a.mbti}，性格詞彙：${[...a.mbti].map(ch=>({E:"外向熱情、開放豪放、主動",I:"內向含蓄、保守慢熱、話不多",S:"務實、重細節、講求實際",N:"直覺、重想像、愛聊想法",T:"理性、講道理、冷靜分析",F:"感性、重感受、體貼溫柔",J:"有計畫、守規矩、做事有條理",P:"隨性、靈活、愛自由"}[ch]||"")).join("；")}。請依這些詞彙表現你的語氣和態度，親密時也一樣：外向就大方主動，內向就害羞被動一點。` : "") +
     (a.persona ? `你的性格：${a.persona}。` : "") +
     "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。" +
+    ((a.verbosity ?? 50) < 35 ? "說話長度：很短，一次一兩句短句就好，留空檔讓主角回應。" : (a.verbosity ?? 50) > 65 ? "說話長度：可以完整講一整段，把事情講清楚講完整，不要只講一兩句就停。" : "說話長度：中等，一次講幾句，適時停頓。") +
     (current.id === "assistant" ? (() => { try { const m = JSON.parse(localStorage.getItem("roleplayer-memory-assistant") || "[]"); return m.length ? "\n你記得主角的長期記憶：\n" + m.map(x => "- " + x).join("\n") + "\n聽到新的重要事項（習慣、行程、家人、待辦、喜好）要用 save_memory 工具存起來。" : "\n聽到重要事項（習慣、行程、家人、待辦、喜好）要用 save_memory 工具存成長期記憶。"; } catch { return ""; } })() : "");
 }
 function fillAttrs() {
@@ -886,7 +889,7 @@ function fillAttrs() {
     }
   };
   const a = getAttrs(current.id);
-  for (const k of ["affection", "energy", "mood", "libido"]) {
+  for (const k of ["affection", "energy", "mood", "libido", "verbosity"]) {
     const el = $("#attr-" + k); el.value = a[k];
     $("#attr-" + k + "-val").textContent = a[k];
     el.oninput = () => {
