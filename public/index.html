@@ -438,6 +438,18 @@ function addMsg(cls, text, scroll = true) {
   if (scroll) chatEl.scrollTop = chatEl.scrollHeight;
   return d;
 }
+function addPlayMsg(cls, text, onPlay) {
+  const d = addMsg(cls, text);
+  const b = document.createElement("button");
+  b.textContent = "▶️ 播放";
+  b.style.cssText = "display:block;margin-top:6px;background:#33507e;color:#fff;border:0;border-radius:999px;padding:5px 16px;font-size:14px;cursor:pointer";
+  b.onclick = () => { if (b.disabled) return; b.disabled = true; b.style.opacity = "0.5";
+    const done = () => { b.disabled = false; b.style.opacity = ""; };
+    onPlay(done); };
+  d.appendChild(b);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return d;
+}
 function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id, JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
 function loadHistory() {
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
@@ -767,6 +779,7 @@ document.getElementById("sing2score").onclick = async () => {
     const blob = new Blob([bytes], { type: "audio/wav" });
     const url = URL.createObjectURL(blob);
     setStatus("🎙️ 錄好了");
+    addPlayMsg("user", "🎙️ 我的錄音", (done) => { const a = new Audio(url); a.onended = done; a.play(); });
     const choice = await new Promise(resolve => {
       let bar = document.getElementById("rec-bar");
       if (!bar) { bar = document.createElement("div"); bar.id = "rec-bar";
@@ -786,7 +799,7 @@ document.getElementById("sing2score").onclick = async () => {
       lastScore = local; document.getElementById("replay-score").style.display = "";
       playNotes(local.notes, local.bpm);
       setStatus(`🎼 轉譜完成（本地音高偵測，${local.notes.length} 個音）`);
-      addMsg("ai", `🎼 你唱的旋律轉出來了（${local.notes.length} 個音），聽聽看像不像。`);
+      addPlayMsg("ai", `🎼 轉出來的譜（${local.notes.length} 個音）`, (done) => { playNotes(local.notes, local.bpm); setTimeout(done, (local.notes.at(-1)[0] + local.notes.at(-1)[2]) * 1000 + 300); });
       if (live && live.ws.readyState === 1) {
         const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
         const seq = local.notes.map(n => names[n[1] % 12] + (Math.floor(n[1] / 12) - 1)).join(" ");
