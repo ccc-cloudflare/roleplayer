@@ -1444,7 +1444,7 @@ async function setVision(mode) {
   if (mode === "off") return;
   try {
     if (mode === "cam" || mode === "both") {
-      vision.cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, facingMode: "user" } });
+      vision.cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, facingMode: "user" } });
       vision.camVid = document.createElement("video"); vision.camVid.muted = true; vision.camVid.playsInline = true;
       vision.camVid.srcObject = vision.cam; await vision.camVid.play();
     }
@@ -1486,19 +1486,19 @@ async function setVision(mode) {
   const draw = () => {
     const ctx2 = cv.getContext("2d");
     if (vision.screenVid) {
-      cv.width = 640; cv.height = 360;
-      ctx2.drawImage(vision.screenVid, 0, 0, 640, 360);
-      if (vision.camVid) { ctx2.drawImage(vision.camVid, 640 - 168, 360 - 128, 160, 120); ctx2.strokeStyle = "#fff"; ctx2.lineWidth = 3; ctx2.strokeRect(640 - 168, 360 - 128, 160, 120); }
+      cv.width = 1280; cv.height = 720;
+      ctx2.drawImage(vision.screenVid, 0, 0, 1280, 720);
+      if (vision.camVid) { ctx2.drawImage(vision.camVid, 1280 - 328, 720 - 248, 320, 240); ctx2.strokeStyle = "#fff"; ctx2.lineWidth = 4; ctx2.strokeRect(1280 - 328, 720 - 248, 320, 240); }
     } else if (vision.camVid) {
-      cv.width = 640; cv.height = 480;
-      ctx2.drawImage(vision.camVid, 0, 0, 640, 480);
+      cv.width = 1280; cv.height = 960;
+      ctx2.drawImage(vision.camVid, 0, 0, 1280, 960);
     } else return;
     if (live && live.ws.readyState === 1 && !live.aiTurn && !live.sources.size && Date.now() - (live.lastTurnEnd || 0) > 1500) cv.toBlob(async (blob) => {
       if (!blob || !live || live.ws.readyState !== 1) return;
       const buf = new Uint8Array(await blob.arrayBuffer());
       let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
       live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
-    }, "image/jpeg", 0.6);
+    }, "image/jpeg", 0.85);
     if (live && live.ws.readyState === 1 && !live.aiTurn && current.id === "navigator" && vision.pos && Date.now() - vision.lastLocSent > 15000) {
       vision.lastLocSent = Date.now();
       const dirs = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
