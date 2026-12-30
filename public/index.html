@@ -880,7 +880,8 @@ async function generateLook(description) {
   const dataUrl = cv.toDataURL("image/jpeg", 0.85);
   const b64 = dataUrl.split(",")[1];
   const prompt = `以這張照片的人物為基礎，生成新造型效果圖：${description}。保持同一個人的臉和身材，只改造型，照片寫實風格。`;
-  for (const model of ["gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
+  let lastErr = "";
+  for (const model of ["gemini-3.1-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image-preview"]) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST", headers: { "content-type": "application/json" },
@@ -888,15 +889,17 @@ async function generateLook(description) {
           generationConfig: { responseModalities: ["IMAGE", "TEXT"] } }),
       });
       const data = await res.json();
+      if (!res.ok || data.error) { lastErr = model + ": " + (data.error?.message || res.status); continue; }
       const part = data.candidates?.[0]?.content?.parts?.find(x => x.inlineData?.data);
       if (part) {
         showBoard("新造型", `![新造型](data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data})\n\n${description}`);
         setStatus("🎨 造型圖已顯示在板書視窗");
         return "造型圖已生成並顯示在主角畫面的板書視窗，請接著跟主角聊這個造型";
       }
-    } catch {}
+    } catch (e) { lastErr = model + ": " + e.message; }
   }
-  setStatus("🎨 造型圖生成失敗（額度或模型問題）");
+  setStatus("🎨 造型圖生成失敗：" + lastErr);
+  showBoard("造型圖生成失敗", "錯誤訊息：\n\n`" + lastErr + "`");
   return "造型圖生成失敗，可能是免費額度用完，請跟主角說明";
 }
 
