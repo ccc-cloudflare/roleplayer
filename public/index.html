@@ -77,7 +77,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 <div id="chat" style="display:none"></div>
 <div id="board-win" style="display:none;position:fixed;right:12px;top:64px;width:min(420px,92vw);height:45vh;min-width:200px;min-height:140px;max-width:96vw;max-height:85vh;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;resize:both;overflow:hidden;flex-direction:column">
 <div id="board-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#5a7aa8,#4a6a98);color:#fff;cursor:move;touch-action:none;flex:none"><span id="board-title" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 板書</span><button id="board-min" title="縮小" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0 4px">−</button><button id="board-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>
-<div id="board-body" style="overflow:auto;padding:12px 16px;line-height:1.7;flex:1"></div>
+<div id="board-body" style="overflow:auto;padding:12px 16px;line-height:1.7;flex:1"></div><style>#board-body img{max-width:100%;border-radius:10px}</style>
 </div>
 <button id="board-thumb" title="打開板書" style="display:none;position:fixed;right:0;top:40%;z-index:8;background:linear-gradient(90deg,#5a7aa8,#4a6a98);color:#fff;border:none;border-radius:12px 0 0 12px;padding:10px 8px;font-size:18px;cursor:pointer;box-shadow:0 4px 14px #0003">📝</button>
 <div id="status"></div>
@@ -871,6 +871,35 @@ function int16FromB64(b64) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Int16Array(bytes.buffer);
 }
+async function generateLook(description) {
+  const key = liveKey();
+  if (!key) return "沒有 Gemini key，無法生成造型圖";
+  if (vision.mode === "off" || !vision.camVid) return "主角還沒分享鏡頭，請他先按畫面分享選「分享鏡頭」，再生成造型圖";
+  setStatus("🎨 生成造型圖中…");
+  const cv = $("#vision-preview");
+  const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+  const b64 = dataUrl.split(",")[1];
+  const prompt = `以這張照片的人物為基礎，生成新造型效果圖：${description}。保持同一個人的臉和身材，只改造型，照片寫實風格。`;
+  for (const model of ["gemini-3.1-flash-image", "gemini-2.5-flash-image"]) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: b64 } }] }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] } }),
+      });
+      const data = await res.json();
+      const part = data.candidates?.[0]?.content?.parts?.find(x => x.inlineData?.data);
+      if (part) {
+        showBoard("新造型", `![新造型](data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data})\n\n${description}`);
+        setStatus("🎨 造型圖已顯示在板書視窗");
+        return "造型圖已生成並顯示在主角畫面的板書視窗，請接著跟主角聊這個造型";
+      }
+    } catch {}
+  }
+  setStatus("🎨 造型圖生成失敗（額度或模型問題）");
+  return "造型圖生成失敗，可能是免費額度用完，請跟主角說明";
+}
+
 async function startLive() {
   const key = liveKey();
   if (!key) { setStatus("先填 Gemini key（Studio 免費申請）"); openSettings(); return; }
@@ -896,7 +925,10 @@ async function startLive() {
     tools: [{ functionDeclarations: [{ name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
       parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
         content: { type: "STRING", description: "板書內容，GitHub Markdown，數學式用 TeX $...$ 或 $$...$$，圖表用 mermaid 程式碼區塊" } },
-        required: ["topic", "content"] } }] }],
+        required: ["topic", "content"] } },
+      { name: "generate_look", description: "幫主角生成新造型圖：以目前鏡頭畫面為基礎，依描述修改造型（髮型、鬍子、衣服等）生成圖片顯示給主角。主角要求設計新造型、看效果圖時呼叫。",
+        parameters: { type: "OBJECT", properties: { description: { type: "STRING", description: "造型描述，例如：刮掉鬍子、剪裁俐落的深色大衣、高領毛衣" } },
+          required: ["description"] } }] }],
     realtimeInputConfig: { activityHandling: "START_OF_ACTIVITY_INTERRUPTS", automaticActivityDetection: { silenceDurationMs: 400, prefixPaddingMs: 300, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
@@ -929,6 +961,12 @@ async function startLive() {
           showBoard(fc.args?.topic || "", fc.args?.content || "");
           addMsg("ai", `📝 板書：${fc.args?.topic || ""}（在板書視窗）`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
+        }
+        if (fc.name === "generate_look") {
+          generateLook(fc.args?.description || "").then(result => {
+            if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result } }] } }));
+          });
+          continue;
         }
         ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "板書已顯示，不要重複剛才說過的話，接著往下講" } }] } }));
       }
