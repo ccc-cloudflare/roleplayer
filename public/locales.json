@@ -1030,7 +1030,13 @@
   "開啟": "开启",
   "Google 搜尋 API key（選填）": "Google 搜索 API key（选填）",
   "Google 搜尋引擎 ID（cx）": "Google 搜索引擎 ID（cx）",
-  "貼上網址，或輸入關鍵字 Google 搜尋": "贴上网址，或输入关键字 Google 搜索"
+  "貼上網址，或輸入關鍵字 Google 搜尋": "贴上网址，或输入关键字 Google 搜索",
+  "穿越中世紀·少女": "穿越中世纪·少女",
+  "穿越中世紀·騎士": "穿越中世纪·骑士",
+  "穿越幕府晚期·少女": "穿越幕府晚期·少女",
+  "穿越幕府晚期·武士": "穿越幕府晚期·武士",
+  "穿越古希臘·少女": "穿越古希腊·少女",
+  "穿越古希臘·青年": "穿越古希腊·青年"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1559,7 +1565,13 @@
   "開啟": "Open",
   "Google 搜尋 API key（選填）": "Google Search API key (optional)",
   "Google 搜尋引擎 ID（cx）": "Google Search engine ID (cx)",
-  "貼上網址，或輸入關鍵字 Google 搜尋": "Paste a URL, or type keywords to Google"
+  "貼上網址，或輸入關鍵字 Google 搜尋": "Paste a URL, or type keywords to Google",
+  "穿越中世紀·少女": "Medieval Girl",
+  "穿越中世紀·騎士": "Medieval Knight",
+  "穿越幕府晚期·少女": "Bakumatsu Girl",
+  "穿越幕府晚期·武士": "Bakumatsu Samurai",
+  "穿越古希臘·少女": "Ancient Greek Girl",
+  "穿越古希臘·青年": "Ancient Greek Youth"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2088,6 +2100,12 @@
   "開啟": "Ouvrir",
   "Google 搜尋 API key（選填）": "Clé API Google Search (optionnel)",
   "Google 搜尋引擎 ID（cx）": "ID du moteur de recherche Google (cx)",
-  "貼上網址，或輸入關鍵字 Google 搜尋": "Collez une URL ou tapez des mots-clés Google"
+  "貼上網址，或輸入關鍵字 Google 搜尋": "Collez une URL ou tapez des mots-clés Google",
+  "穿越中世紀·少女": "Fille médiévale",
+  "穿越中世紀·騎士": "Chevalier médiéval",
+  "穿越幕府晚期·少女": "Fille du Bakumatsu",
+  "穿越幕府晚期·武士": "Samouraï du Bakumatsu",
+  "穿越古希臘·少女": "Fille de la Grèce antique",
+  "穿越古希臘·青年": "Jeune de la Grèce antique"
  }
 }
