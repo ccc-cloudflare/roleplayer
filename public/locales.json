@@ -1025,7 +1025,9 @@
   "圖書館借書": "图书馆借书",
   "請選劇本和角色，然後按開始對話。": "请选剧本和角色，然后按开始对话。",
   "請選劇本和 角色，然後按開始對話。": "请选剧本和角色，然后按开始对话。",
-  "分享板書給 AI": "分享板书给 AI"
+  "分享板書給 AI": "分享板书给 AI",
+  "貼上網址，在板書開啟": "贴上网址，在板书开启",
+  "開啟": "开启"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1549,7 +1551,9 @@
   "圖書館借書": "Borrowing Books",
   "請選劇本和角色，然後按開始對話。": "Pick a scenario and character, then start chatting.",
   "請選劇本和 角色，然後按開始對話。": "Pick a scenario and character, then start chatting.",
-  "分享板書給 AI": "Share board with AI"
+  "分享板書給 AI": "Share board with AI",
+  "貼上網址，在板書開啟": "Paste a URL to open on the board",
+  "開啟": "Open"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2073,6 +2077,8 @@
   "圖書館借書": "Emprunt de livres",
   "請選劇本和角色，然後按開始對話。": "Choisissez un scénario et un personnage, puis commencez.",
   "請選劇本和 角色，然後按開始對話。": "Choisissez un scénario et un personnage, puis commencez.",
-  "分享板書給 AI": "Partager le tableau avec l'IA"
+  "分享板書給 AI": "Partager le tableau avec l'IA",
+  "貼上網址，在板書開啟": "Collez une URL à ouvrir sur le tableau",
+  "開啟": "Ouvrir"
  }
 }
