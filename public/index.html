@@ -1110,7 +1110,7 @@ async function setVision(mode) {
   } catch { setStatus("畫面分享被取消或不支援"); visionLabel("off"); stopVisionTracks(); vision.mode = "off"; return; }
   // GPS 位置 + 羅盤方向（帶路導航用）
   vision.pos = null; vision.compass = null; vision.lastLocSent = 0;
-  if (navigator.geolocation) vision.geoWatch = navigator.geolocation.watchPosition(
+  if (navigator.geolocation && current.id === "navigator") vision.geoWatch = navigator.geolocation.watchPosition(
     (pos) => { vision.pos = pos.coords; }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
   vision.orientHandler = (e) => {
     if (e.webkitCompassHeading != null) vision.compass = e.webkitCompassHeading;
@@ -1136,7 +1136,7 @@ async function setVision(mode) {
       let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
       live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
     }, "image/jpeg", 0.6);
-    if (live && live.ws.readyState === 1 && !live.aiTurn && vision.pos && Date.now() - vision.lastLocSent > 15000) {
+    if (live && live.ws.readyState === 1 && !live.aiTurn && current.id === "navigator" && vision.pos && Date.now() - vision.lastLocSent > 15000) {
       vision.lastLocSent = Date.now();
       const dirs = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
       const head = vision.compass != null ? vision.compass : vision.pos.heading;
