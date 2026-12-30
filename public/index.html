@@ -1163,7 +1163,10 @@ async function startLive() {
         required: ["topic", "content"] } },
       { name: "generate_look", description: "幫主角生成新造型圖：以目前鏡頭畫面為基礎，依描述修改造型（髮型、鬍子、衣服等）生成圖片顯示給主角。主角要求設計新造型、看效果圖時呼叫。",
         parameters: { type: "OBJECT", properties: { description: { type: "STRING", description: "造型描述，例如：刮掉鬍子、剪裁俐落的深色大衣、高領毛衣" } },
-          required: ["description"] } }] }],
+          required: ["description"] } },
+      { name: "play_music", description: "放音樂給主角聽：顯示 YouTube 音樂播放/連結在板書視窗。主角想聽音樂、你說要放音樂時呼叫，不要假裝播放。",
+        parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "音樂搜尋關鍵字，例如：輕柔純音樂 放鬆鋼琴" } },
+          required: ["query"] } }] }],
     realtimeInputConfig: { activityHandling: "START_OF_ACTIVITY_INTERRUPTS", automaticActivityDetection: { silenceDurationMs: 400, prefixPaddingMs: 300, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
@@ -1195,6 +1198,12 @@ async function startLive() {
           showBoard(fc.args?.topic || "", fc.args?.content || "");
           addMsg("ai", `📝 板書：${fc.args?.topic || ""}（在板書視窗）`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
+        }
+        if (fc.name === "play_music") {
+          const q = encodeURIComponent(fc.args?.query || "輕柔純音樂");
+          showBoard("音樂", `🎵 ${fc.args?.query || "輕柔純音樂"}\n\n[▶️ 在 YouTube 播放](https://www.youtube.com/results?search_query=${q})`);
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "音樂連結已顯示在板書視窗，主角點了就會播放，請接著陪主角聊天" } }] } }));
+          continue;
         }
         if (fc.name === "generate_look") {
           generateLook(fc.args?.description || "").then(result => {
