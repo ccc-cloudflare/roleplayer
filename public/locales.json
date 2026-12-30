@@ -1029,7 +1029,8 @@
   "貼上網址，在板書開啟": "贴上网址，在板书开启",
   "開啟": "开启",
   "Google 搜尋 API key（選填）": "Google 搜索 API key（选填）",
-  "Google 搜尋引擎 ID（cx）": "Google 搜索引擎 ID（cx）"
+  "Google 搜尋引擎 ID（cx）": "Google 搜索引擎 ID（cx）",
+  "貼上網址，或輸入關鍵字 Google 搜尋": "贴上网址，或输入关键字 Google 搜索"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1557,7 +1558,8 @@
   "貼上網址，在板書開啟": "Paste a URL to open on the board",
   "開啟": "Open",
   "Google 搜尋 API key（選填）": "Google Search API key (optional)",
-  "Google 搜尋引擎 ID（cx）": "Google Search engine ID (cx)"
+  "Google 搜尋引擎 ID（cx）": "Google Search engine ID (cx)",
+  "貼上網址，或輸入關鍵字 Google 搜尋": "Paste a URL, or type keywords to Google"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2085,6 +2087,7 @@
   "貼上網址，在板書開啟": "Collez une URL à ouvrir sur le tableau",
   "開啟": "Ouvrir",
   "Google 搜尋 API key（選填）": "Clé API Google Search (optionnel)",
-  "Google 搜尋引擎 ID（cx）": "ID du moteur de recherche Google (cx)"
+  "Google 搜尋引擎 ID（cx）": "ID du moteur de recherche Google (cx)",
+  "貼上網址，或輸入關鍵字 Google 搜尋": "Collez une URL ou tapez des mots-clés Google"
  }
 }
