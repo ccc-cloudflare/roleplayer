@@ -532,6 +532,13 @@ function addMsg(cls, text, scroll = true) {
       }
     } catch {}
   }
+  if (cls === "ai" && /```(html|javascript|js|python)/.test(text)) {
+    const blocks = [...text.matchAll(/```(html|javascript|js|python)\n[\s\S]*?```/g)].map(m => m[0]);
+    if (blocks.length) {
+      showBoard("程式", blocks.join("\n\n"));
+      text = text.replace(/```(html|javascript|js|python)\n[\s\S]*?```/g, "📝 程式已顯示在板書視窗，按 ▶️ 執行看結果。");
+    }
+  }
   const d = document.createElement("div");
   d.className = "msg " + cls;
   if (cls === "ai") renderMarkdown(d, text); else d.textContent = text;
