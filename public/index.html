@@ -1251,16 +1251,14 @@ async function startLive() {
           addMsg("ai", `📝 板書：${fc.args?.topic || ""}（在板書視窗）`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
         }
-        if (fc.name === "play_music") {
-          const q = encodeURIComponent(fc.args?.query || "輕柔純音樂");
-          showBoard("音樂", `🎵 ${fc.args?.query || "輕柔純音樂"}\n\n[▶️ 在 YouTube 播放](https://www.youtube.com/results?search_query=${q})`);
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "音樂連結已顯示在板書視窗，主角點了就會播放，請接著陪主角聊天" } }] } }));
-          continue;
-        }
-        if (fc.name === "play_video") {
-          const q = encodeURIComponent(fc.args?.query || "");
-          showBoard("影片", `🎬 ${fc.args?.query || ""}\n\n[▶️ 在 YouTube 觀看](https://www.youtube.com/results?search_query=${q})`);
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "影片連結已顯示在板書視窗" } }] } }));
+        if (fc.name === "play_video" || fc.name === "play_music") {
+          const query = fc.args?.query || "";
+          const q = encodeURIComponent(query);
+          let vid = null;
+          try { const r = await fetch("/api/yt?q=" + q); vid = (await r.json()).videoId; } catch {}
+          if (vid) showBoard("影片", `🎬 ${query}\n\n<iframe width="100%" height="315" src="https://www.youtube-nocookie.com/embed/${vid}" title="YouTube" frameborder="0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`);
+          else showBoard("影片", `🎬 ${query}\n\n[▶️ 在 YouTube 觀看](https://www.youtube.com/results?search_query=${q})`);
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "影片已內嵌在板書視窗播放" } }] } }));
           continue;
         }
         if (fc.name === "save_memory") {

@@ -330,6 +330,15 @@ export default {
     if (url.pathname === "/api/health") {
       return json({ ok: true, byok: true, serverAi: Boolean(env.AI_API_KEY), model: env.AI_MODEL || DEFAULT_MODEL });
     }
+    if (url.pathname === "/api/yt") {
+      const q = url.searchParams.get("q") || "";
+      try {
+        const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0" } });
+        const html = await r.text();
+        const m = html.match(/"videoId":"([\w-]{11})"/);
+        return json({ videoId: m ? m[1] : null });
+      } catch { return json({ videoId: null }); }
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);
