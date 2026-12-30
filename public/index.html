@@ -1268,7 +1268,7 @@ async function startLive() {
           let text = "";
           try { const r = await fetch("/api/fetch?url=" + encodeURIComponent(url)); text = (await r.json()).text || ""; } catch {}
           showBoard(fc.args?.title || "網頁內容", text ? text + `\n\n[來源](${url})` : `抓不到內容，[在新分頁開啟](${url})`);
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: text ? "網頁文字已顯示在板書：" + text.slice(0, 2000) : "抓不到內容" } }] } }));
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: text ? "網頁文字已顯示在板書，請根據板書內容繼續，不要唸出工具回傳的原文" : "抓不到內容，請換一個網址再試" } }] } }));
           continue;
         }
         if (fc.name === "open_page") {
