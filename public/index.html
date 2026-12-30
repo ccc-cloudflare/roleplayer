@@ -1301,11 +1301,12 @@ async function startLive() {
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     for (const part of sc.modelTurn?.parts || []) {
-      if (part.inlineData?.data) { live.aiTurn = true; live.lastAiAudio = Date.now(); playLiveAudio(part.inlineData.data); }
+      if (part.inlineData?.data) { live.aiTurn = true; live.lastAiAudio = Date.now(); if (current.id !== "interpreter") playLiveAudio(part.inlineData.data); }
     }
     if (sc.turnComplete) { live.aiTurn = false; live.lastTurnEnd = Date.now();
       if (live.inText.trim()) { history.push({ role: "user", content: s2t(live.inText.trim()) }); autoMemory(s2t(live.inText.trim())); }
-      if (live.outText.trim()) history.push({ role: "assistant", content: s2t(live.outText.trim()) });
+      if (live.outText.trim()) { history.push({ role: "assistant", content: s2t(live.outText.trim()) });
+        if (current.id === "interpreter" && "speechSynthesis" in window) { const txt = s2t(live.outText.trim()); const u = new SpeechSynthesisUtterance(txt); u.lang = /[\u4e00-\u9fff]/.test(txt) ? "zh-TW" : "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); } }
       saveHistory();
       live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null; live.heardBubble = null;
       if (localStorage.getItem("roleplayer-continue") === "1") {
