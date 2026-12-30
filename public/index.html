@@ -1370,6 +1370,8 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
 <script>
 (function(){
   const names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const solfege=["Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+  const letterFor={60:"A",61:"W",62:"S",63:"E",64:"D",65:"F",66:"T",67:"G",68:"Y",69:"H",70:"U",71:"J",72:"K",73:"O",74:"L",75:"P",76:";"};
   let played=[];
   const keys=document.getElementById("piano-keys");
   const whites=[];
@@ -1378,7 +1380,7 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
   whites.forEach((n,i)=>{
     const k=document.createElement("button");
     k.style.cssText=`flex:1;background:#fff;border:1px solid #999;border-radius:0 0 6px 6px;cursor:pointer;position:relative;padding:0`;
-    k.innerHTML=`<span style="position:absolute;bottom:4px;left:0;right:0;font-size:10px;color:#666">${names[n%12]}${Math.floor(n/12)-1}</span>`;
+    k.innerHTML=`${letterFor[n]?`<span style="position:absolute;top:4px;left:50%;transform:translateX(-50%);background:#c7d2fe;color:#4338ca;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700">${letterFor[n]}</span>`:""}<span style="position:absolute;bottom:4px;left:0;right:0;font-size:11px;color:#555">${solfege[n%12]}</span>`;
     k.onclick=()=>press(n,k);
     keys.appendChild(k);
   });
@@ -1386,7 +1388,8 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
     const bn=n+1;
     if(bn>83||!names[bn%12].includes("#")) return;
     const k=document.createElement("button");
-    k.style.cssText=`position:absolute;top:0;left:calc(${(i+1)*ww}% - ${ww*0.3}%);width:${ww*0.6}%;height:62%;background:#111;border:0;border-radius:0 0 5px 5px;cursor:pointer;z-index:2;padding:0`;
+    k.style.cssText=`position:absolute;top:0;left:calc(${(i+1)*ww}% - ${ww*0.3}%);width:${ww*0.6}%;height:62%;background:#111;border:0;border-radius:0 0 5px 5px;cursor:pointer;z-index:2;padding:0;color:#fff`;
+    k.innerHTML=`${letterFor[bn]?`<span style="position:absolute;top:4px;left:50%;transform:translateX(-50%);background:#4338ca;color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700">${letterFor[bn]}</span>`:""}<span style="position:absolute;bottom:4px;left:0;right:0;font-size:10px;color:#ccc">${solfege[bn%12]}</span>`;
     k.onclick=()=>press(bn,k);
     keys.appendChild(k);
   });
