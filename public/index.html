@@ -721,7 +721,11 @@ showPage("home");
 
 // ===== 首頁功能卡片 =====
 const FUNCTIONS = [
-  ["sc-nav", "navigator", "🧭", "導航", "看畫面和位置帶你走"],
+  ["sc-chat", "chat-buddy", "💬", "想聊天", "找人聊聊天"],
+  ["sc-language", "language-teacher", "🗣️", "學外語", "對話練習糾正發音"],
+  ["sc-all-coach", "all-coach", "🦸", "萬能教練", "想學什麼都可以"],
+  ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
+["sc-nav", "navigator", "🧭", "導航", "看畫面和位置帶你走"],
   ["sc-interp", "interpreter", "🌐", "翻譯", "中英文即時口譯"],
   ["sc-stylist", "stylist", "👔", "穿搭", "看你的衣服給建議"],
   ["sc-reading", "reading-teacher", "📖", "陪讀", "唸書給你聽、解釋"],
@@ -733,12 +737,8 @@ const FUNCTIONS = [
   ["sc-math", "math-teacher2", "📐", "學數學", "板書一步步講解練習"],
   ["sc-science", "science-teacher", "🔬", "學科學", "生活例子解釋原理"],
   ["sc-drawing", "drawing-teacher", "🎨", "學畫畫", "把畫給它看、點評指導"],
-  ["sc-language", "language-teacher", "🗣️", "學外語", "對話練習糾正發音"],
   ["sc-writing", "writing-teacher", "✍️", "學寫作", "構思結構逐句修改"],
-  ["sc-chat", "chat-buddy", "💬", "想聊天", "找人聊聊天"],
   ["sc-debate", "debate-coach", "⚖️", "學辯論", "對方辯手陪你攻防"],
-  ["sc-all-coach", "all-coach", "🦸", "萬能教練", "想學什麼都可以"],
-  ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
 ];
 function setMode(fn) {
   document.body.dataset.mode = fn ? "fn" : "roleplay";
