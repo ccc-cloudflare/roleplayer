@@ -1082,7 +1082,7 @@ const AVATARS = {
   "ai-ambiguous-bf": "avatar-husband", "ai-crush-bf": "avatar-husband", "ai-lover": "avatar-husband", "ai-fwb-m": "avatar-husband",
 };
 function updateAvatarVideo() {
-  const base = AVATARS[current.id] || (current.gender === "male" ? "avatar-husband" : "avatar-girlfriend");
+  const base = AVATARS[current.id] || (((current.gender || (["Puck","Charon","Fenrir","Orus"].includes(current.voice) ? "male" : "female")) === "male") ? "avatar-husband" : "avatar-girlfriend");
   const wrap = document.getElementById("photo-wrap");
   const vid = document.getElementById("photo");
   if (!base) { wrap.style.display = "none"; return; }
