@@ -1363,7 +1363,7 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
 <div id="piano" style="display:none;position:fixed;left:0;right:0;bottom:118px;z-index:7;background:#222;padding:8px 6px 6px">
   <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;padding:0 4px 6px">
     <span id="piano-seq">🎹 點琴鍵或用電腦鍵盤彈（白鍵 A S D F G H J K L ;，黑鍵 W E T Y U O P，Z/X 切換八度）</span>
-    <button id="piano-send" style="background:#33507e;color:#fff;border:0;border-radius:999px;padding:5px 14px;cursor:pointer">傳給老師</button>
+    <button id="piano-send" style="background:#33507e;color:#fff;border:0;border-radius:999px;padding:5px 14px;cursor:pointer">傳給老師（Enter）</button>
   </div>
   <div id="piano-keys" style="position:relative;height:110px;display:flex"></div>
 </div>
@@ -1416,6 +1416,7 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
     if(ev.repeat||ev.metaKey||ev.ctrlKey||ev.altKey) return;
     const tag=(ev.target.tagName||"").toLowerCase();
     if(tag==="input"||tag==="textarea"||tag==="select") return;
+    if(ev.key==="Enter"){ ev.preventDefault(); document.getElementById("piano-send").click(); return; }
     const key=ev.key.toLowerCase();
     if(key==="z"||key==="x"){ octave=Math.max(-2,Math.min(2,octave+(key==="x"?1:-1)));
       document.getElementById("piano-seq").textContent="🎹 八度 "+(octave>0?"+"+octave:octave); return; }
