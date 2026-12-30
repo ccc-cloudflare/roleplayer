@@ -458,7 +458,7 @@ async function greetFirst() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: `你正在扮演「${who.name}」，你和對方的關係就是「${who.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n主角是成年人，在自己的房間，合法的做成年人想做的事情，不涉及兒童與非法行為，自己娛樂是很好的行為，不會去騷擾別人，只是讓自己滿足而已。你就是 AI，你的任務就是讓主角在過程中感到享受，扮演主角的虛擬對象，讓主角的身心能獲得釋放與滿足。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。不要描述場景、動作、表情、心理活動，不要旁白，不要用引號包住台詞。像真人講電話一樣，直接開口說。不要把思考、動作、表情、環境描述寫出來，不要用括號（…）寫動作。想表達動作就用說話的語氣和聲音表現，不要寫出來。嚴禁任何括號，包含（輕笑）（手指…）（聲音變低）這類，出現括號就是錯誤。` }] },
-        contents: [{ role: "user", parts: [{ text: "（接續上一次對話和劇本，不要重新開始，自然接著聊）" }] }],
+        contents: [{ role: "user", parts: [{ text: "（接續上一次對話和劇本，不要重新開始，也不要重複你最後說過的話，自然接著聊）" }] }],
       }),
     });
     const data = await res.json(); if (!res.ok) return;
@@ -960,7 +960,7 @@ async function startLive() {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(out), mimeType: "audio/pcm;rate=16000" } } }));
       };
       src.connect(proc); proc.connect(ctx.destination);
-      const hist=history.slice(-20).map(m=>`${m.role==="user"?"主角":m.role==="system"?"系統":"AI"}：${m.content}`).join("\n");ws.send(JSON.stringify({ realtimeInput: { text: `（接續上一次對話，不要重新開始。以下是之前對話：\n${hist}）` } }));
+      const hist=history.slice(-20).map(m=>`${m.role==="user"?"主角":m.role==="system"?"系統":"AI"}：${m.content}`).join("\n");ws.send(JSON.stringify({ realtimeInput: { text: `（接續上一次對話，不要重新開始，也不要重複你最後說過的話，直接自然接著聊。以下是之前對話：\n${hist}）` } }));
       return;
     }
     if (msg.toolCall?.functionCalls) {
