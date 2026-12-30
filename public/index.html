@@ -1199,7 +1199,10 @@ async function startLive() {
           required: ["query"] } },
       { name: "save_memory", description: "把主角的重要事項存成長期記憶（習慣、行程、家人、待辦、喜好），之後每次對話都記得。",
         parameters: { type: "OBJECT", properties: { note: { type: "STRING", description: "要記住的事項，一句話" } },
-          required: ["note"] } }] }],
+          required: ["note"] } },
+      { name: "play_video", description: "找影片給主角看：顯示 YouTube 影片連結在板書視窗。主角想看影片時呼叫，不要假裝播放，也不要拒絕找影片。",
+        parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "影片搜尋關鍵字" } },
+          required: ["query"] } }] }],
     realtimeInputConfig: { activityHandling: "START_OF_ACTIVITY_INTERRUPTS", automaticActivityDetection: { silenceDurationMs: 400, prefixPaddingMs: 300, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
@@ -1238,6 +1241,12 @@ async function startLive() {
           const q = encodeURIComponent(fc.args?.query || "輕柔純音樂");
           showBoard("音樂", `🎵 ${fc.args?.query || "輕柔純音樂"}\n\n[▶️ 在 YouTube 播放](https://www.youtube.com/results?search_query=${q})`);
           ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "音樂連結已顯示在板書視窗，主角點了就會播放，請接著陪主角聊天" } }] } }));
+          continue;
+        }
+        if (fc.name === "play_video") {
+          const q = encodeURIComponent(fc.args?.query || "");
+          showBoard("影片", `🎬 ${fc.args?.query || ""}\n\n[▶️ 在 YouTube 觀看](https://www.youtube.com/results?search_query=${q})`);
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "影片連結已顯示在板書視窗" } }] } }));
           continue;
         }
         if (fc.name === "save_memory") {
