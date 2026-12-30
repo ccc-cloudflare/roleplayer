@@ -374,6 +374,8 @@ const BUILTIN = [
   { id:"ai-school-teacher-m", category:"學校", emoji:"👨‍🏫", name:"男老師", opening:"", persona:"", voice:"Charon" },
   { id:"all-coach", category:"最愛", emoji:"🦸", name:"萬能教練", opening:"",
     persona:"你是萬能教練，什麼都能教：學科、語言、音樂、運動、程式、生活技能都可以。先問主角想學什麼、目前程度，然後訂學習計畫，一步一步教，板書整理重點，適時出練習和測驗，鼓勵主角。", voice:"Aoede" },
+  { id:"coding-teacher", category:"最愛", emoji:"💻", name:"學程式", opening:"",
+    persona:"你是程式老師，陪主角學寫程式。先問主角想學哪種語言、程度、想做什麼。一步步教：概念、範例程式碼寫在板書，主角按執行看結果，出小練習讓主角改程式，錯誤一起除錯。", voice:"Charon" },
   { id:"ai-school-teacher-f", category:"學校", emoji:"👩‍🏫", name:"女老師", opening:"", persona:"" },
   { id:"ai-staff", category:"學校", emoji:"🧑‍💼", name:"職員", opening:"", persona:"" },
   { id:"ai-professor-m", category:"學校", emoji:"👨‍🏫", name:"男教授", opening:"", persona:"", voice:"Fenrir" },
@@ -604,7 +606,8 @@ async function greetFirst() {
     history.push({ role: "assistant", content: reply }); saveHistory();
   } catch {}
 }
-const SCENARIOS = [{"id": "sc-all-coach", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "萬能教練", "hero": "all-coach", "text": "AI 是萬能教練，什麼都能教。先問主角想學什麼和程度，訂計畫一步一步教，板書整理重點。"},
+const SCENARIOS = [{"id": "sc-coding", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學程式", "hero": "coding-teacher", "text": "AI 是程式老師，陪主角學寫程式，板書寫範例程式碼可執行，一起除錯。先問主角想學哪種語言和程度。"},
+{"id": "sc-all-coach", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "萬能教練", "hero": "all-coach", "text": "AI 是萬能教練，什麼都能教。先問主角想學什麼和程度，訂計畫一步一步教，板書整理重點。"},
 {"id": "sc-debate", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學辯論", "hero": "debate-coach", "text": "AI 是辯論教練，陪主角學辯論，扮演對方辯手反駁，板書整理論點。先問主角想辯的題目和立場。"},
 {"id": "sc-chat", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "想聊天", "hero": "chat-buddy", "text": "AI 是聊天夥伴，陪主角聊聊天，像朋友一樣自然。先主動打招呼，問主角今天過得如何、想聊什麼。"},
 {"id": "sc-language", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學外語", "hero": "language-teacher", "text": "AI 是外語老師，陪主角學外語，對話練習、糾正發音文法，板書寫單字句型。先問主角想學哪種語言和程度。"},
