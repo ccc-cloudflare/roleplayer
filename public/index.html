@@ -1216,6 +1216,9 @@ async function startLive() {
       { name: "save_memory", description: "把主角的重要事項存成長期記憶（習慣、行程、家人、待辦、喜好），之後每次對話都記得。",
         parameters: { type: "OBJECT", properties: { note: { type: "STRING", description: "要記住的事項，一句話" } },
           required: ["note"] } },
+      { name: "open_page", description: "把網頁開進板書視窗當小瀏覽器顯示。主角想看網頁、文章、維基百科時呼叫，給完整 https 網址。有些網站禁止內嵌，那時改用 show_image 或 play_video。",
+        parameters: { type: "OBJECT", properties: { url: { type: "STRING", description: "完整 https 網址" }, title: { type: "STRING", description: "頁面標題" } },
+          required: ["url"] } },
       { name: "show_image", description: "在網路上檢索圖片並顯示在板書視窗。主角想看圖片、畫作、照片時呼叫，不要說你沒有這個功能。",
         parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "圖片搜尋關鍵字" } },
           required: ["query"] } },
@@ -1254,6 +1257,12 @@ async function startLive() {
           showBoard(fc.args?.topic || "", fc.args?.content || "");
           addMsg("ai", `📝 板書：${fc.args?.topic || ""}（在板書視窗）`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
+        }
+        if (fc.name === "open_page") {
+          const url = fc.args?.url || "";
+          if (/^https:\/\//.test(url)) showBoard(fc.args?.title || "網頁", `<iframe src="${url}" style="width:100%;height:70vh;border:none;border-radius:8px" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>\n\n[在新分頁開啟](${url})`);
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "網頁已開進板書視窗；若空白是該站禁止內嵌" } }] } }));
+          continue;
         }
         if (fc.name === "show_image") {
           const query = fc.args?.query || "";

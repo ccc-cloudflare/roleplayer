@@ -333,7 +333,7 @@ export default {
     if (url.pathname === "/api/yt") {
       const q = url.searchParams.get("q") || "";
       try {
-        const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0" } });
+        const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "accept-language": "zh-TW,zh;q=0.9" } });
         const html = await r.text();
         const m = html.match(/"videoId":"([\w-]{11})"/);
         return json({ videoId: m ? m[1] : null });
@@ -342,7 +342,7 @@ export default {
     if (url.pathname === "/api/img") {
       const q = url.searchParams.get("q") || "";
       try {
-        const r = await fetch("https://www.bing.com/images/search?q=" + encodeURIComponent(q) + "&form=HDRSC2", { headers: { "user-agent": "Mozilla/5.0" } });
+        const r = await fetch("https://www.bing.com/images/search?q=" + encodeURIComponent(q) + "&form=HDRSC2", { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "accept-language": "zh-TW,zh;q=0.9" } });
         const html = await r.text();
         const urls = [...html.matchAll(/murl&quot;:&quot;(https:.+?)&quot;/g)].map(m => m[1]).slice(0, 6);
         return json({ urls });
