@@ -363,10 +363,10 @@ export default {
     if (url.pathname === "/api/search") {
       const q = url.searchParams.get("q") || "";
       try {
-        const r = await fetch("https://www.bing.com/search?q=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "accept-language": "zh-TW,zh;q=0.9" } });
+        const r = await fetch("https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" } });
         const html = await r.text();
-        const items = [...html.matchAll(/<h2[^>]*><a[^>]+href="(https:[^"]+)"[^>]*>([\s\S]*?)<\/a><\/h2>[\s\S]{0,600}?<p[^>]*>([\s\S]*?)<\/p>/g)]
-          .map(m => { let u = m[1].replace(/&amp;/g, "&"); const um = u.match(/[?&]u=a1([A-Za-z0-9_-]+)/); if (um) { try { u = atob(um[1].replace(/-/g, "+").replace(/_/g, "/")); } catch {} } return { url: u, title: m[2].replace(/<[^>]+>/g, ""), snippet: m[3].replace(/<[^>]+>/g, "").slice(0, 200) }; }).slice(0, 5);
+        const items = [...html.matchAll(/<a[^>]+href="([^"]+)"[^>]*class='result-link'>([\s\S]*?)<\/a>[\s\S]{0,400}?<td class='result-snippet'>([\s\S]*?)<\/td>/g)]
+          .map(m => { let u = m[1].replace(/&amp;/g, "&"); const um = u.match(/[?&]uddg=([^&]+)/); if (um) u = decodeURIComponent(um[1]); return { url: u, title: m[2].replace(/<[^>]+>/g, ""), snippet: m[3].replace(/<[^>]+>/g, "").trim().slice(0, 200) }; }).slice(0, 5);
         return json({ items });
       } catch { return json({ items: [] }); }
     }
