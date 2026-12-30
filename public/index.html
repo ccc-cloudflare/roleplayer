@@ -54,7 +54,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 </head>
 <body>
 <header>
-  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v5.1</small></h1>
+  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v6.0</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
@@ -64,6 +64,9 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
   <button class="round" id="conv-list" style="display:none" title="對話列表">💬</button><button class="round" id="export-history" style="display:none" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" style="display:none" title="清除對話">🗑️</button>
 </header>
+<div id="home" style="overflow-y:auto;flex:1;min-height:0;padding:20px;width:100%">
+<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:900px;margin:0 auto" id="home-cards"></div>
+</div>
 <div id="landing" style="overflow-y:auto;flex:1;min-height:0;padding:8px 20px 24px;width:100%;text-align:center">
 
 
@@ -559,13 +562,40 @@ function historyMarkdown() {
 }
 
 
-function showPage(page){if(page!=="chat"&&typeof stopLive==="function")try{stopLive()}catch{};$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display="";document.querySelectorAll("footer > *:not(#mic-row)").forEach(e=>e.style.display=page==="chat"?"":"none");document.querySelectorAll("#mic-row > *:not(#go-chat)").forEach(e=>e.style.display=page==="chat"?"":"none");$("#mic-row").style.justifyContent=page==="chat"?"":"center";$("#go-chat").style.display=page==="chat"?"none":"";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";document.body.style.paddingBottom=document.querySelector("footer").offsetHeight+"px";if(page==="chat")chatEl.scrollTop=chatEl.scrollHeight;}
+function showPage(page){if(page!=="chat"&&typeof stopLive==="function")try{stopLive()}catch{};$("#home").style.display=page==="home"?"":"none";$("#landing").style.display=page==="landing"?"":"none";$("#chat").style.display=page==="chat"?"":"none";document.querySelector("footer").style.display=page==="home"?"none":"";document.querySelectorAll("footer > *:not(#mic-row)").forEach(e=>e.style.display=page==="chat"?"":"none");document.querySelectorAll("#mic-row > *:not(#go-chat)").forEach(e=>e.style.display=page==="chat"?"":"none");$("#mic-row").style.justifyContent=page==="chat"?"":"center";$("#go-chat").style.display=page==="landing"?"":"none";$("#status").style.display=page==="chat"?"":"none";const cn=$("#current-name");if(cn)cn.textContent=current?current.emoji+" "+current.name:"";document.body.style.paddingBottom=document.querySelector("footer").offsetHeight+"px";if(page==="chat")chatEl.scrollTop=chatEl.scrollHeight;}
 $("#go-chat").onclick=()=>{switchCharacter(current.id);const sc=SCENARIOS.find(x=>x.id===localStorage.getItem("roleplayer-scenario"));if(sc){history.push({role:"system",content:`🎬 場景開始：${sc.name} — ${sc.text}`});saveHistory();loadHistory();}};
 $("#go-scenarios").onclick=()=>showScenariosPage();
 document.querySelector("header h1").onclick=()=>{if(typeof stopLive==="function")try{stopLive()}catch{};showPage("landing");
 addEventListener("resize",()=>{document.body.style.paddingBottom=document.querySelector("footer").offsetHeight+"px";});};
 document.querySelector("header h1").style.cursor="pointer";
-showPage("landing");
+showPage("home");
+
+// ===== 首頁功能卡片 =====
+const FUNCTIONS = [
+  ["sc-nav", "navigator", "🧭", "導航", "看畫面和位置帶你走"],
+  ["sc-interp", "interpreter", "🌐", "翻譯", "中英文即時口譯"],
+  ["sc-stylist", "stylist", "👔", "穿搭", "看你的衣服給建議"],
+  ["sc-reading", "reading-teacher", "📖", "陪讀", "唸書給你聽、解釋"],
+  ["sc-repair", "repair-helper", "🔧", "維修", "一步步教你修東西"],
+  ["sc-shopping", "shopping-helper", "🛒", "購物", "看標籤翻譯比價"],
+  ["sc-cooking", "chef", "🍳", "料理", "看冰箱食材帶你煮"],
+  ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
+];
+function setMode(fn) {
+  document.body.dataset.mode = fn ? "fn" : "roleplay";
+  const editOpt = document.querySelector('#menu option[value="edit"]');
+  if (editOpt) editOpt.style.display = fn ? "none" : "";
+}
+$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) =>
+  `<button class="fn-card" data-i="${i}" style="width:160px;height:130px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px">
+   <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#33507e">${name}</span><span style="font-size:13px;color:#5a7aa8">${desc}</span></button>`).join("");
+document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
+  const [sc, hero] = FUNCTIONS[+b.dataset.i];
+  if (!hero) { setMode(false); showPage("landing"); return; }
+  setMode(true);
+  localStorage.setItem("roleplayer-scenario", sc);
+  switchCharacter(hero);
+});
 
 $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";const map={settings:"#settings",edit:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
 
