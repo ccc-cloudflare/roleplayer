@@ -811,15 +811,23 @@ function playNotes(notes, bpm) {
   pianoCtx = pianoCtx || new (window.AudioContext || window.webkitAudioContext)();
   const ctx = pianoCtx, spb = 60 / (bpm || 72), t0 = ctx.currentTime + 0.1;
   for (const [t, n, d, v] of notes) {
-    const f = 440 * Math.pow(2, (n - 69) / 12), start = t0 + t * spb, dur = d * spb + 1.2;
-    const gain = ctx.createGain(); gain.connect(ctx.destination);
-    const amp = (v || 70) / 127 * 0.22;
-    gain.gain.setValueAtTime(amp, start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    for (const [mult, a] of [[1, 1], [2, 0.4], [3, 0.15]]) {
+    const f = 440 * Math.pow(2, (n - 69) / 12), start = t0 + t * spb, dur = Math.max(d * spb, 0.15);
+    const gain = ctx.createGain();
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800;
+    gain.connect(lp); lp.connect(ctx.destination);
+    const amp = (v || 70) / 127 * 0.3;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(amp, start + 0.06);
+    gain.gain.setValueAtTime(amp, start + Math.max(dur - 0.08, 0.07));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.05);
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.5;
+    const vibGain = ctx.createGain(); vibGain.gain.value = f * 0.006;
+    vib.connect(vibGain); vib.start(start); vib.stop(start + dur + 0.1);
+    for (const [mult, a] of [[1, 1], [2, 0.35], [3, 0.12], [4, 0.05]]) {
       const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f * mult;
+      vibGain.connect(o.frequency);
       const g = ctx.createGain(); g.gain.value = a;
-      o.connect(g); g.connect(gain); o.start(start); o.stop(start + dur);
+      o.connect(g); g.connect(gain); o.start(start); o.stop(start + dur + 0.1);
     }
   }
 }
