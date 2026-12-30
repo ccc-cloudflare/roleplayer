@@ -362,6 +362,15 @@ export default {
     }
     if (url.pathname === "/api/search") {
       const q = url.searchParams.get("q") || "";
+      const gkey = url.searchParams.get("key") || "", gcx = url.searchParams.get("cx") || "";
+      if (gkey && gcx) {
+        try {
+          const r = await fetch("https://www.googleapis.com/customsearch/v1?key=" + encodeURIComponent(gkey) + "&cx=" + encodeURIComponent(gcx) + "&q=" + encodeURIComponent(q) + "&num=5&hl=zh-TW");
+          const d = await r.json();
+          const items = (d.items || []).map(it => ({ url: it.link, title: it.title, snippet: (it.snippet || "").slice(0, 200) }));
+          return json({ items });
+        } catch { return json({ items: [] }); }
+      }
       try {
         const r = await fetch("https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" } });
         const html = await r.text();

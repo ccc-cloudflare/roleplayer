@@ -1027,7 +1027,9 @@
   "請選劇本和 角色，然後按開始對話。": "请选剧本和角色，然后按开始对话。",
   "分享板書給 AI": "分享板书给 AI",
   "貼上網址，在板書開啟": "贴上网址，在板书开启",
-  "開啟": "开启"
+  "開啟": "开启",
+  "Google 搜尋 API key（選填）": "Google 搜索 API key（选填）",
+  "Google 搜尋引擎 ID（cx）": "Google 搜索引擎 ID（cx）"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1553,7 +1555,9 @@
   "請選劇本和 角色，然後按開始對話。": "Pick a scenario and character, then start chatting.",
   "分享板書給 AI": "Share board with AI",
   "貼上網址，在板書開啟": "Paste a URL to open on the board",
-  "開啟": "Open"
+  "開啟": "Open",
+  "Google 搜尋 API key（選填）": "Google Search API key (optional)",
+  "Google 搜尋引擎 ID（cx）": "Google Search engine ID (cx)"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2079,6 +2083,8 @@
   "請選劇本和 角色，然後按開始對話。": "Choisissez un scénario et un personnage, puis commencez.",
   "分享板書給 AI": "Partager le tableau avec l'IA",
   "貼上網址，在板書開啟": "Collez une URL à ouvrir sur le tableau",
-  "開啟": "Ouvrir"
+  "開啟": "Ouvrir",
+  "Google 搜尋 API key（選填）": "Clé API Google Search (optionnel)",
+  "Google 搜尋引擎 ID（cx）": "ID du moteur de recherche Google (cx)"
  }
 }
