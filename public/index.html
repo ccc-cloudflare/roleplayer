@@ -1362,7 +1362,7 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
 
 <div id="piano" style="display:none;position:fixed;left:0;right:0;bottom:118px;z-index:7;background:#222;padding:8px 6px 6px">
   <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;padding:0 4px 6px">
-    <span id="piano-seq">🎹 點琴鍵或用電腦鍵盤彈（A S D F G H J K）</span>
+    <span id="piano-seq">🎹 點琴鍵或用電腦鍵盤彈（白鍵 A S D F G H J K L ;，黑鍵 W E T Y U O P，Z/X 切換八度）</span>
     <button id="piano-send" style="background:#33507e;color:#fff;border:0;border-radius:999px;padding:5px 14px;cursor:pointer">傳給老師</button>
   </div>
   <div id="piano-keys" style="position:relative;height:110px;display:flex"></div>
@@ -1404,7 +1404,8 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
       live.ws.send(JSON.stringify({realtimeInput:{text:`（系統訊息：學生剛在鍵盤上彈了這些音：${seq}。請你以鋼琴老師身份點評，並給下一個小練習。）`}}));
     else setStatus("先按 📞 通話，老師才聽得到");
   };
-  const keyMap={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72,o:73,l:74,p:75,";":76,"'":77,z:48,x:50,c:52,v:53,b:55,n:57,m:59,",":60};
+  let octave=0;
+  const keyMap={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,";":16};
   const keyEls={};
   keys.querySelectorAll("button").forEach(()=>{});
   document.addEventListener("keydown",(ev)=>{
@@ -1412,9 +1413,12 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
     if(ev.repeat||ev.metaKey||ev.ctrlKey||ev.altKey) return;
     const tag=(ev.target.tagName||"").toLowerCase();
     if(tag==="input"||tag==="textarea"||tag==="select") return;
-    const n=keyMap[ev.key.toLowerCase()];
-    if(n===undefined) return;
-    press(n,document.body);
+    const key=ev.key.toLowerCase();
+    if(key==="z"||key==="x"){ octave=Math.max(-2,Math.min(2,octave+(key==="x"?1:-1)));
+      document.getElementById("piano-seq").textContent="🎹 八度 "+(octave>0?"+"+octave:octave); return; }
+    const off=keyMap[key];
+    if(off===undefined) return;
+    press(60+octave*12+off,document.body);
   });
   window.updatePiano=()=>{ document.getElementById("piano").style.display=(typeof current!=="undefined"&&current.id==="piano-teacher"&&document.body.dataset.mode==="fn")?"":"none"; };
   setInterval(window.updatePiano,600);
