@@ -860,6 +860,16 @@ function attrsPrompt() {
 function fillAttrs() {
   $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
   $("#live-voice").onchange = () => localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
+  $("#c-gender").onchange = () => {
+    const femaleVoices = ["Aoede","Kore","Leda","Autonoe","Callirrhoe","Despina","Erinome","Gacrux","Laomedeia","Pulcherrima","Sadachbia","Sulafat","Vindemiatrix","Achernar","Sadaltager"];
+    const maleVoices = ["Puck","Charon","Fenrir","Orus"];
+    const isFemale = $("#c-gender").value === "female";
+    const cur = $("#live-voice").value;
+    if ((isFemale && maleVoices.includes(cur)) || (!isFemale && femaleVoices.includes(cur))) {
+      $("#live-voice").value = isFemale ? "Aoede" : "Puck";
+      localStorage.setItem("roleplayer-voice-" + current.id, $("#live-voice").value);
+    }
+  };
   const a = getAttrs(current.id);
   for (const k of ["affection", "energy", "mood", "libido"]) {
     const el = $("#attr-" + k); el.value = a[k];
