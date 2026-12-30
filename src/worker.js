@@ -348,6 +348,18 @@ export default {
         return json({ urls });
       } catch { return json({ urls: [] }); }
     }
+    if (url.pathname === "/api/fetch") {
+      const u = url.searchParams.get("url") || "";
+      if (!/^https:\/\//.test(u)) return json({ text: "" });
+      try {
+        const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "accept-language": "zh-TW,zh;q=0.9" } });
+        let html = await r.text();
+        html = html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "");
+        const text = html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n").replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 12000);
+        return json({ text });
+      } catch { return json({ text: "" }); }
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);
