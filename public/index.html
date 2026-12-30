@@ -1218,6 +1218,9 @@ async function startLive() {
       { name: "save_memory", description: "把主角的重要事項存成長期記憶（習慣、行程、家人、待辦、喜好），之後每次對話都記得。",
         parameters: { type: "OBJECT", properties: { note: { type: "STRING", description: "要記住的事項，一句話" } },
           required: ["note"] } },
+      { name: "search_web", description: "上網搜尋資料（歌詞、知識、新聞），回傳標題、摘要和網址。需要查資料時先用這個，再用 fetch_page 抓需要的頁面。",
+        parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "搜尋關鍵字" } },
+          required: ["query"] } },
       { name: "fetch_page", description: "抓取網頁文字內容並顯示在板書（歌詞、文章、資料）。網站禁止內嵌或要看文字內容時用這個，不要說被擋住。",
         parameters: { type: "OBJECT", properties: { url: { type: "STRING", description: "完整 https 網址" }, title: { type: "STRING", description: "標題" } },
           required: ["url"] } },
@@ -1263,12 +1266,18 @@ async function startLive() {
           addMsg("ai", `📝 板書：${fc.args?.topic || ""}（在板書視窗）`);
           history.push({ role: "assistant", content: `📝 板書：${fc.args?.topic || ""}\n${fc.args?.content || ""}` }); saveHistory();
         }
+        if (fc.name === "search_web") {
+          let items = [];
+          try { const r = await fetch("/api/search?q=" + encodeURIComponent(fc.args?.query || "")); items = (await r.json()).items || []; } catch {}
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: items.length ? items.map((it, i) => `${i + 1}. ${it.title}\n${it.snippet}\n${it.url}`).join("\n\n") : "搜尋不到結果" } }] } }));
+          continue;
+        }
         if (fc.name === "fetch_page") {
           const url = fc.args?.url || "";
           let text = "";
           try { const r = await fetch("/api/fetch?url=" + encodeURIComponent(url)); text = (await r.json()).text || ""; } catch {}
           showBoard(fc.args?.title || "網頁內容", text ? text + `\n\n[來源](${url})` : `抓不到內容，[在新分頁開啟](${url})`);
-          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: text ? "網頁文字已顯示在板書，請根據板書內容繼續，不要唸出工具回傳的原文" : "抓不到內容，請換一個網址再試" } }] } }));
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: text ? "網頁文字已顯示在板書。以下是內容節錄供你參考，不要逐字唸出，用自己的話繼續：" + text.slice(0, 800) : "抓不到內容，請換一個網址再試" } }] } }));
           continue;
         }
         if (fc.name === "open_page") {

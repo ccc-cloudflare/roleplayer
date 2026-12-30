@@ -360,6 +360,16 @@ export default {
         return json({ text });
       } catch { return json({ text: "" }); }
     }
+    if (url.pathname === "/api/search") {
+      const q = url.searchParams.get("q") || "";
+      try {
+        const r = await fetch("https://www.bing.com/search?q=" + encodeURIComponent(q), { headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "accept-language": "zh-TW,zh;q=0.9" } });
+        const html = await r.text();
+        const items = [...html.matchAll(/<h2[^>]*><a[^>]+href="(https:[^"]+)"[^>]*>([\s\S]*?)<\/a><\/h2>[\s\S]{0,600}?<p[^>]*>([\s\S]*?)<\/p>/g)]
+          .map(m => ({ url: m[1].replace(/&amp;/g, "&"), title: m[2].replace(/<[^>]+>/g, ""), snippet: m[3].replace(/<[^>]+>/g, "").slice(0, 200) })).slice(0, 5);
+        return json({ items });
+      } catch { return json({ items: [] }); }
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);
