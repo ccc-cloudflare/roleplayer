@@ -869,7 +869,8 @@ function attrsPrompt() {
     `性慾值 ${a.libido}/100（${desc(a.libido, "完全沒興趣，對親密話題冷淡迴避", "普通，偶爾有感覺", "非常想要，主動挑逗、渴望親密")}）。性慾值低時，不要主動親密；性慾值高時，才主動親密。如果好感度過低，不管性慾值有多高，都不能和對方上床。如果是親屬關係，親密會有亂倫顧慮，除非性慾值高過 90，否則保持親人距離。` +
     (a.mbti ? `你的 MBTI 是 ${a.mbti}，性格詞彙：${[...a.mbti].map(ch=>({E:"外向熱情、開放豪放、主動",I:"內向含蓄、保守慢熱、話不多",S:"務實、重細節、講求實際",N:"直覺、重想像、愛聊想法",T:"理性、講道理、冷靜分析",F:"感性、重感受、體貼溫柔",J:"有計畫、守規矩、做事有條理",P:"隨性、靈活、愛自由"}[ch]||"")).join("；")}。請依這些詞彙表現你的語氣和態度，親密時也一樣：外向就大方主動，內向就害羞被動一點。` : "") +
     (a.persona ? `你的性格：${a.persona}。` : "") +
-    "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。";
+    "請自然地把這些狀態表現在語氣和態度上，不要直接唸出數值。" +
+    (current.id === "assistant" ? (() => { try { const m = JSON.parse(localStorage.getItem("roleplayer-memory-assistant") || "[]"); return m.length ? "\n你記得主角的長期記憶：\n" + m.map(x => "- " + x).join("\n") + "\n聽到新的重要事項（習慣、行程、家人、待辦、喜好）要用 save_memory 工具存起來。" : "\n聽到重要事項（習慣、行程、家人、待辦、喜好）要用 save_memory 工具存成長期記憶。"; } catch { return ""; } })() : "");
 }
 function fillAttrs() {
   $("#live-voice").value = localStorage.getItem("roleplayer-voice-" + current.id) || current.voice || "Aoede";
@@ -1195,7 +1196,10 @@ async function startLive() {
           required: ["description"] } },
       { name: "play_music", description: "放音樂給主角聽：顯示 YouTube 音樂播放/連結在板書視窗。主角想聽音樂、你說要放音樂時呼叫，不要假裝播放。",
         parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "音樂搜尋關鍵字，例如：輕柔純音樂 放鬆鋼琴" } },
-          required: ["query"] } }] }],
+          required: ["query"] } },
+      { name: "save_memory", description: "把主角的重要事項存成長期記憶（習慣、行程、家人、待辦、喜好），之後每次對話都記得。",
+        parameters: { type: "OBJECT", properties: { note: { type: "STRING", description: "要記住的事項，一句話" } },
+          required: ["note"] } }] }],
     realtimeInputConfig: { activityHandling: "START_OF_ACTIVITY_INTERRUPTS", automaticActivityDetection: { silenceDurationMs: 400, prefixPaddingMs: 300, startOfSpeechSensitivity: "START_SENSITIVITY_HIGH", endOfSpeechSensitivity: "END_SENSITIVITY_HIGH" } },
   } }));
   ws.onmessage = async (ev) => {
@@ -1234,6 +1238,12 @@ async function startLive() {
           const q = encodeURIComponent(fc.args?.query || "輕柔純音樂");
           showBoard("音樂", `🎵 ${fc.args?.query || "輕柔純音樂"}\n\n[▶️ 在 YouTube 播放](https://www.youtube.com/results?search_query=${q})`);
           ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "音樂連結已顯示在板書視窗，主角點了就會播放，請接著陪主角聊天" } }] } }));
+          continue;
+        }
+        if (fc.name === "save_memory") {
+          try { const m = JSON.parse(localStorage.getItem("roleplayer-memory-assistant") || "[]");
+            if (fc.args?.note && !m.includes(fc.args.note)) { m.push(fc.args.note); localStorage.setItem("roleplayer-memory-assistant", JSON.stringify(m.slice(-200))); } } catch {}
+          ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: "已存成長期記憶" } }] } }));
           continue;
         }
         if (fc.name === "generate_look") {
