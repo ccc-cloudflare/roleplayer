@@ -1328,6 +1328,12 @@ function buildVisionMenu() {
   }
 }
 buildVisionMenu();
+(() => { const cv = $("#vision-preview"); let drag = null;
+  cv.style.cursor = "move"; cv.style.touchAction = "none";
+  cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); drag = { x: e.clientX - r.left, y: e.clientY - r.top }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e) => { if (!drag) return; cv.style.left = (e.clientX - drag.x) + "px"; cv.style.top = (e.clientY - drag.y) + "px"; cv.style.right = "auto"; cv.style.bottom = "auto"; });
+  cv.addEventListener("pointerup", () => drag = null);
+})();
 $("#vision-btn").onclick = (e) => { e.stopPropagation(); const m = $("#vision-menu"); m.style.display = m.style.display === "none" ? "" : "none"; };
 document.addEventListener("click", () => { $("#vision-menu").style.display = "none"; });
 function stopVisionTracks() {
