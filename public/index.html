@@ -497,6 +497,7 @@ function renderMarkdown(el, text) {
       pre.replaceWith(div);
     });
     if (window.mermaid) { mermaid.initialize({ startOnLoad: false, theme: "default" }); mermaid.run({ nodes: el.querySelectorAll(".mermaid") }).catch(() => {}); }
+    el.querySelectorAll("a[href]").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
     addRunButtons(el);
   } catch { el.textContent = text; }
 }
