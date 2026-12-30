@@ -600,7 +600,7 @@ function loadHistory() {
   for (const m of history) { if (m.role==="system") { const d=document.createElement("div"); d.style.cssText="text-align:center;background:#e3ecf7;color:#4a6a98;border-radius:12px;padding:10px;margin:10px;line-height:1.7"; d.textContent=m.content; chatEl.appendChild(d); } else addMsg(m.role === "user" ? "me" : "ai", m.content, false); }
   chatEl.scrollTop = chatEl.scrollHeight;
   setStatus("");
-  if (!history.length) greetFirst();
+  // greet disabled: user speaks first
 }
 async function greetFirst() {
   const key = liveKey(); if (!key) return;
