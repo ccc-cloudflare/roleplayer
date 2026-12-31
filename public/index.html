@@ -16,7 +16,7 @@
   <div class="sp"></div>
   <div class="sp"></div>
   
-  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="memory">🧠 長期記憶</option><option value="help">❓ 說明</option></select><label>群聊最多回幾句</label><input id="group-rounds" type="number" min="1" max="10" value="2"><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
+  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 帳戶設定</option><option value="params">🎛️ 參數設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="memory">🧠 長期記憶</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" style="display:none" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" style="display:none" title="劇本">🎬</button><button class="round" id="help-btn" style="display:none" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="conv-list" style="display:none" title="對話列表">💬</button><button class="round" id="export-history" style="display:none" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" style="display:none" title="清除對話">🗑️</button>
@@ -55,7 +55,7 @@
   <p style="line-height:1.7;font-size:14px">本站是 角色扮演語音聊天工具，角色均為成年虛構人物，不是真人。僅供成年人使用；禁止輸入未成年相關內容。模型由你自己選擇與提供，本站無法保證模型一定會拒絕這類對話，違規使用的責任由主角自行承擔。對話只存在你的瀏覽器，API key 由你自己提供。</p>
   <p style="line-height:1.7;font-size:14px">若你正經歷情緒危機，請撥打 <strong>1925 安心專線</strong>（24 小時免費）或找信任的人求助。</p>
   <div class="row"><button id="age-leave">未成年或不同意，離開</button><button id="age-ok" class="primary">我已成年，了解並同意</button></div>
-</dialog>
+</dialog><dialog id="params-dialog"><strong>🎛️ 參數設定</strong><label>群聊最多回幾句</label><input id="group-rounds" type="number" min="1" max="10" value="2"><div class="row"><button id="params-save" class="primary">儲存</button></div></dialog>
 
 
 <dialog id="editor">
@@ -107,7 +107,7 @@
 </dialog>
 
 <dialog id="settings-dialog">
-  <strong>⚙️ 設定</strong>
+  <strong>⚙️ 帳戶設定</strong>
   <label>供應商</label><select id="provider"><option value="gemini">Gemini</option><option value="nvidia">NVIDIA（純語言模型+TTS）</option><option value="minimax">MiniMax</option></select><label>API key</label>
   <input id="live-key" type="password" placeholder="AIza…" autocomplete="off">
   <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">

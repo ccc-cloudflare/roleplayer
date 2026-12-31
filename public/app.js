@@ -1694,3 +1694,5 @@ if (!localStorage.getItem("roleplayer-age-ok")) $("#age-gate").showModal();
 $("#age-leave").onclick = () => { location.href = "https://rucloud.cc/"; };
 $("#age-ok").onclick = () => { localStorage.setItem("roleplayer-age-ok", "1"); $("#age-gate").close(); };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+
+try{$("#params-save").onclick=()=>{localStorage.setItem("roleplayer-group-rounds",$("#group-rounds").value);$("#params-dialog").close();};}catch{}
