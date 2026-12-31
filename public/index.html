@@ -938,7 +938,10 @@ async function sendText() {
         const actor = cast.find(c => c.name === name);
         if (!actor || actor.name === hero) break;
         setStatus(actor.name + " 輸入中…");
-        const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你只演${actor.name}，只說一句台詞，不要加名字前綴，不要旁白括號。`, transcript);
+        const memKey = "roleplayer-story-memory-" + actor.id;
+        let mem = []; try { mem = JSON.parse(localStorage.getItem(memKey) || "[]"); } catch {}
+        const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你只演${actor.name}，只說一句台詞，不要加名字前綴，不要旁白括號。你自己的記憶（你講過的話和你知道的事）：${mem.slice(-20).join("；") || "無"}。別人私下說的你不知道。`, transcript);
+        if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         if (line) { addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); }
       }
     } catch (e) { setStatus("控制者失敗：" + e.message); }
