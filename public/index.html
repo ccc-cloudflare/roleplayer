@@ -244,7 +244,7 @@ const BUILTIN = [
   { id:"edo-2", emoji:"", name:"町娘", category:"虛擬故事", opening:"", voice:"Kore", persona:"你是町家少女，活潑。這是幕府晚期江戶茶屋的故事，人物有老闆娘、武士、町娘、浪人、商人。群聊時你只演你自己。" },
   { id:"edo-3", emoji:"", name:"浪人", category:"虛擬故事", opening:"", voice:"Fenrir", persona:"你是浪人劍客，漂泊。這是幕府晚期江戶茶屋的故事，人物有老闆娘、武士、町娘、浪人、商人。群聊時你只演你自己。" },
   { id:"edo-4", emoji:"", name:"商人", category:"虛擬故事", opening:"", voice:"Charon", persona:"你是江戶商人，精打細算。這是幕府晚期江戶茶屋的故事，人物有老闆娘、武士、町娘、浪人、商人。群聊時你只演你自己。" },
-  { id:"pirate-0", emoji:"", name:"船長", category:"虛擬故事", opening:"", voice:"Fenrir", persona:"你是海盜船長，豪邁。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
+  { id:"pirate-0", emoji:"", name:"船長", category:"虛擬故事", opening:"", voice:"Charon", persona:"你是海盜船長，豪邁。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
   { id:"pirate-1", emoji:"", name:"大副", category:"虛擬故事", opening:"", voice:"Puck", persona:"你是大副，冷靜。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
   { id:"pirate-2", emoji:"", name:"航海士", category:"虛擬故事", opening:"", voice:"Aoede", persona:"你是女航海士，懂星象。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
   { id:"pirate-3", emoji:"", name:"水手", category:"虛擬故事", opening:"", voice:"Orus", persona:"你是老水手，愛說故事。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
@@ -986,7 +986,7 @@ async function sendText() {
         if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         typingBubble.remove();
         storyLog(actor.name + " line=" + line);
-        if (line) { addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); await speakGeminiTTS(line, actor.voice); }
+        if (line) { addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); await speakGeminiTTS(line, localStorage.getItem("roleplayer-voice-" + actor.id) || actor.voice); }
       }
     } catch (e) { setStatus("控制者失敗：" + e.message); }
     sending = false; setStatus("");
