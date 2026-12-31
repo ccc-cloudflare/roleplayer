@@ -3,6 +3,7 @@ function showBoard(topic, content) {
   if (suppressBoard) return;
   const win = $("#board-win");
   $("#board-title").textContent = "📝 板書" + (topic ? "：" + topic : "");
+  window.debugLog && window.debugLog("tool", "板書顯示：" + (topic || ""), content || "");
   renderMarkdown($("#board-body"), content || "");
   $("#board-body").scrollTop = 0;
   win.style.display = "flex"; $("#board-thumb").style.display = "none"; document.body.classList.add("board-open");
@@ -117,6 +118,7 @@ window.runTerminal = async function(cmd) {
     if (m && !/error|traceback/i.test(entry.out)) imgPaths.push(m[1] || m[0]);
   }
   entry.out = String(entry.out).replace(/\[\[(?:PLOT|IMAGE):[^\]]+\]\]/g, "（成果已顯示在板書裡）");
+  window.debugLog("tool", "終端機執行", "$ " + cmd + "\n--- 輸出 ---\n" + entry.out);
   renderTerminal();
   for (const p of [...new Set(imgPaths)]) await window.showPlot(p);
   return entry.out;
@@ -286,6 +288,8 @@ window.handleTerminalReply = async function(userText, reply) {
   const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案|建立.*(程式|檔案|表)|寫.*(程式|python)|python/i.test(userText || "");
   const wantsBoard = /板書|版書|白板|畫上去|寫在板書|畫圖|圖表/.test(userText || "");
   const ex = window.extractTools(reply, wantsTerminal);
+  window.debugLog("output", "模型原始回覆（" + (typeof current !== "undefined" ? current.name : "?") + "）", reply);
+  window.debugLog("tool", "工具解析結果", { terminalCmds: ex.terminalCmds, board: ex.board, clean: ex.clean, wantsTerminal, wantsBoard });
   const isComputer = typeof current !== "undefined" && current.id === "computer-expert";
   let didTerminal = false, didBoard = false;
   if (isComputer && ex.terminalCmds.length) {
@@ -306,3 +310,86 @@ window.handleTerminalReply = async function(userText, reply) {
     return didTerminal && didBoard ? "好了，終端機和板書都處理好了。" : didTerminal ? "好了，結果在終端機視窗裡。" : "好了，寫在板書上了。";
   return ex.clean || (ex.hadMarkup ? "好了。" : reply);
 };
+
+// ===== 互動資訊觀察視窗：提示詞、輸入、模型原始輸出、工具、錯誤全部記錄 =====
+window.__debugEntries = [];
+try { window.__debugEntries = JSON.parse(localStorage.getItem("roleplayer-debug-log") || "[]"); } catch {}
+window.debugLog = function(type, title, content) {
+  try {
+    let text = typeof content === "string" ? content : JSON.stringify(content, null, 1);
+    text = String(text == null ? "" : text)
+      .replace(/AIza[\w-]{10,}/g, "AIza***")
+      .replace(/Bearer\s+[\w.-]+/g, "Bearer ***")
+      .replace(/sk-[\w-]{10,}/g, "sk-***")
+      .slice(0, 30000);
+    const entry = { t: new Date().toLocaleTimeString("zh-TW", { hour12: false }), type, title, text };
+    window.__debugEntries.push(entry);
+    window.__debugEntries = window.__debugEntries.slice(-300);
+    try { localStorage.setItem("roleplayer-debug-log", JSON.stringify(window.__debugEntries)); } catch {}
+    console.log("[debug]", type, title);
+    if (document.querySelector("#debug-win")?.style.display === "flex") window.renderDebug();
+  } catch {}
+};
+window.ensureDebugWin = function() {
+  let win = document.querySelector("#debug-win");
+  if (win) return win;
+  win = document.createElement("div");
+  win.id = "debug-win";
+  win.style.cssText = "display:none;position:fixed;right:12px;top:64px;width:min(560px,94vw);height:72vh;min-width:260px;min-height:200px;max-width:96vw;max-height:88vh;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:9;overflow:hidden;flex-direction:column";
+  win.innerHTML = '<div id="debug-head" style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:linear-gradient(90deg,#6a5a8a,#554a78);color:#fff;cursor:move;touch-action:none;flex:none">'
+    + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🐛 互動資訊</span>'
+    + '<select id="debug-filter" style="border:none;border-radius:6px;padding:3px 6px;font-size:13px"><option value="">全部</option><option value="input">輸入/提示詞</option><option value="output">模型輸出</option><option value="tool">工具</option><option value="error">錯誤</option></select>'
+    + '<button id="debug-copy" title="複製全部" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">📋</button>'
+    + '<button id="debug-download" title="下載" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">⬇️</button>'
+    + '<button id="debug-clear" title="清除" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">🗑️</button>'
+    + '<button id="debug-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>'
+    + '<div id="debug-body" style="overflow:auto;padding:10px 12px;flex:1;font-size:13px;line-height:1.55"></div>';
+  document.body.appendChild(win);
+  const head = win.querySelector("#debug-head");
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => { if (["BUTTON","SELECT"].includes(e.target.tagName)) return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
+  head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; win.style.right = "auto"; });
+  head.addEventListener("pointerup", () => { drag = null; });
+  win.querySelector("#debug-close").onclick = () => { win.style.display = "none"; };
+  win.querySelector("#debug-filter").onchange = () => window.renderDebug();
+  win.querySelector("#debug-clear").onclick = () => { window.__debugEntries = []; localStorage.removeItem("roleplayer-debug-log"); window.renderDebug(); };
+  const allText = () => window.__debugEntries.map(e => `[${e.t}] [${e.type}] ${e.title}\n${e.text}`).join("\n\n");
+  win.querySelector("#debug-copy").onclick = async () => { try { await navigator.clipboard.writeText(allText()); } catch {} };
+  win.querySelector("#debug-download").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([allText()], { type: "text/plain" }));
+    a.download = "roleplayer-debug.txt"; a.click();
+  };
+  return win;
+};
+window.renderDebug = function() {
+  const win = window.ensureDebugWin();
+  const body = win.querySelector("#debug-body");
+  const filter = win.querySelector("#debug-filter").value;
+  const colors = { input: "#2b6cb0", output: "#276749", tool: "#975a16", error: "#c53030", info: "#555" };
+  const labels = { input: "輸入", output: "輸出", tool: "工具", error: "錯誤", info: "資訊" };
+  body.innerHTML = "";
+  const entries = window.__debugEntries.filter(e => !filter || e.type === filter);
+  if (!entries.length) body.textContent = "（尚無記錄，跟 AI 對話後這裡會顯示提示詞、輸入、原始輸出與工具執行）";
+  for (const e of entries) {
+    const div = document.createElement("div");
+    div.style.cssText = "border-bottom:1px solid #e2e8f0;padding:7px 0";
+    const head = document.createElement("div");
+    head.style.cssText = "font-weight:700;color:" + (colors[e.type] || "#333");
+    head.textContent = `${e.t} [${labels[e.type] || e.type}] ${e.title}`;
+    const pre = document.createElement("pre");
+    pre.style.cssText = "margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:12.5px;color:#222;max-height:260px;overflow:auto;background:#f7fafc;border-radius:8px;padding:8px";
+    pre.textContent = e.text;
+    div.appendChild(head); div.appendChild(pre); body.appendChild(div);
+  }
+  body.scrollTop = body.scrollHeight;
+};
+window.toggleDebug = function() {
+  const win = window.ensureDebugWin();
+  if (win.style.display === "flex") { win.style.display = "none"; return; }
+  win.style.display = "flex"; window.renderDebug();
+};
+window.addEventListener("error", (e) => window.debugLog("error", "頁面錯誤", (e.message || "") + " " + (e.filename || "") + ":" + (e.lineno || "")));
+window.addEventListener("unhandledrejection", (e) => window.debugLog("error", "未處理的 Promise 錯誤", String(e.reason && e.reason.message || e.reason || "")));
+
+$("#debug-thumb").onclick = () => window.toggleDebug();

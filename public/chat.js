@@ -4,6 +4,7 @@ async function sendText() {
   if (!text || sending) return;
   input.value = "";
   addMsg("me", text);
+  window.debugLog("input", "使用者輸入 → " + current.name + "（provider=" + (localStorage.getItem("roleplayer-provider") || "gemini") + "）", text);
   history.push({ role: "user", content: text }); saveHistory(); autoMemory(text);
   if (live && live.ws.readyState === 1) {
     live.ws.send(JSON.stringify({ realtimeInput: { text } }));
@@ -21,6 +22,7 @@ async function sendText() {
       const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
       const storyLog = (msg) => { try { const l = JSON.parse(localStorage.getItem("roleplayer-story-log") || "[]"); l.push(new Date().toISOString() + " " + msg); localStorage.setItem("roleplayer-story-log", JSON.stringify(l.slice(-200))); console.log("[story]", msg); } catch {} };
       const callAI = async (sys, userText) => {
+        window.debugLog("input", "故事 callAI 提示詞+輸入", "【system】\n" + sys + "\n【user】\n" + userText);
         if (localStorage.getItem("roleplayer-provider") === "minimax") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "MiniMax-M2";
           const r = await fetch("/api/minimax", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
@@ -29,7 +31,7 @@ async function sendText() {
         if (localStorage.getItem("roleplayer-provider") === "nvidia") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "z-ai/glm-5.3-flash";
           const r = await fetch("/api/nvidia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
-          const d = await r.json(); if (!r.ok) { console.log("[story] nvidia HTTP", r.status, d); storyLog("nvidia HTTP "+r.status); setStatus("NVIDIA 錯誤 HTTP "+r.status); return ""; } return (d.choices?.[0]?.message?.content || "").trim();
+          const d = await r.json(); if (!r.ok) { console.log("[story] nvidia HTTP", r.status, d); storyLog("nvidia HTTP "+r.status); setStatus("NVIDIA 錯誤 HTTP "+r.status); return ""; } const out2 = (d.choices?.[0]?.message?.content || "").trim(); window.debugLog("output", "故事 callAI 原始回覆（NVIDIA）", out2); return out2;
         }
         let r;
         for (let retry = 0; retry < 3; retry++) {
@@ -37,7 +39,7 @@ async function sendText() {
           if (r.ok) break;
           await new Promise(res => setTimeout(res, 2000 * (retry + 1)));
         }
-        const d = await r.json(); return (d.candidates?.[0]?.content?.parts?.map(x => x.text || "").join("") || "").trim();
+        const d = await r.json(); const out3 = (d.candidates?.[0]?.content?.parts?.map(x => x.text || "").join("") || "").trim(); window.debugLog("output", "故事 callAI 原始回覆（Gemini）", out3); return out3;
       };
       if (/板書|版書|地圖|畫|介紹|圖/.test(text)) {
         const svg = await callAI("用 SVG 畫圖，只回 svg 標籤，viewBox 0 0 600 500，直引號，字體至少14px，不要註解。", text);
@@ -78,10 +80,12 @@ async function sendText() {
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
       const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具！使用者說板書/版書/畫上去時，用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
       const msgs = [{ role: "system", content: sys }].concat(history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
+      window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史）", msgs);
       const r = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: msgs }) });
       const d = await r.json();
       if (!r.ok) throw new Error(prov + " HTTP " + r.status);
       let reply = (d.choices?.[0]?.message?.content || "").trim();
+      window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", reply || JSON.stringify(d));
       if (!reply) throw new Error("模型沒有回覆");
       reply = await window.handleTerminalReply(text, reply);
       addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
@@ -89,6 +93,7 @@ async function sendText() {
       sending = false; return;
     }
     const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
+    window.debugLog("input", "送給模型 gemini / " + model + "（情境+屬性+工具提示詞+歷史）", "【情境】" + scenarioText() + "\n【屬性】" + attrsPrompt() + (current.id === "computer-expert" ? "\n【終端機工具提示詞】\n" + TERMINAL_PROMPT : "") + "\n【歷史】\n" + history.slice(-20).map(m => m.role + ": " + m.content).join("\n"));
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -115,13 +120,14 @@ async function sendText() {
     }
     if (!ok) throw new Error(data.error?.message || "忙線中");
     let reply = s2t((data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim());
+    window.debugLog("output", "模型原始回覆 gemini / " + model, reply || JSON.stringify(data));
     if (!reply) throw new Error("模型沒有回覆（可能被安全過濾）");
     reply = await window.handleTerminalReply(text, reply);
     if (window.wantBoard) { showBoard("板書", reply); window.wantBoard = false; }
     addMsg("ai", reply);
     history.push({ role: "assistant", content: reply }); saveHistory();
     setStatus("");
-  } catch (e) { setStatus("送出失敗：" + e.message); }
+  } catch (e) { window.debugLog("error", "送出失敗", e.message); setStatus("送出失敗：" + e.message); }
   sending = false;
 }
 $("#send").onclick = () => { sending = false; console.log("[story] send click"); sendText(); };

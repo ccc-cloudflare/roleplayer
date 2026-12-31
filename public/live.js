@@ -12,6 +12,7 @@ async function startLive() {
   await ctx.resume();
   live = { ws, ctx, stream, playAt: 0, sources: new Set(), inText: "", outText: "", inBubble: null, outBubble: null };
   const btn = $("#live-call"); btn.textContent = "🔴"; btn.classList.add("on"); btn.title = "掛斷";
+  window.debugLog("input", "Live 連線 " + model + " / " + current.name + "（屬性+工具提示詞）", "【屬性】" + attrsPrompt() + (current.id === "computer-expert" ? "\n【終端機工具提示詞】\n" + TERMINAL_PROMPT : ""));
   ws.onopen = () => ws.send(JSON.stringify({ setup: {
     model: "models/" + model,
     generationConfig: { responseModalities: ["AUDIO"], temperature: current.id === "interpreter" ? 0.2 : 1.2,
@@ -81,6 +82,7 @@ async function startLive() {
       return;
     }
     if (msg.toolCall?.functionCalls) {
+      window.debugLog("tool", "Live 工具呼叫", msg.toolCall.functionCalls);
       for (const fc of msg.toolCall.functionCalls) {
         if (fc.name === "run_terminal") {
           const cmd = fc.args?.cmd || "pwd; ls -la";
