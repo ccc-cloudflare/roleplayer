@@ -1472,7 +1472,7 @@ async function startLive() {
         if (hm) { live.heardBubble.textContent = s2t(hm[1].trim()); live.heardBubble.className = "msg " + (/[\u4e00-\u9fff]/.test(hm[1]) ? "ai" : "me"); }
         live.outBubble.textContent = tm ? s2t(tm[1].trim()) : "";
         if (tm) live.outBubble.className = "msg interp-ai";
-      } else {
+      } else if (current.id !== "story-group") {
         live.outBubble.textContent = s2t(live.outText);
         if (current.id === "interpreter") live.outBubble.className = "msg interp-ai";
       }
