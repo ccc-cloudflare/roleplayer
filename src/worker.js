@@ -384,6 +384,11 @@ export default {
       const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    if (url.pathname === "/api/minimax" && request.method === "POST") {
+      const body = await request.text();
+      const r = await fetch("https://api.minimax.io/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);

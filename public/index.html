@@ -152,7 +152,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 
 <dialog id="settings-dialog">
   <strong>⚙️ 設定</strong>
-  <label>供應商</label><select id="provider"><option value="gemini">Gemini</option><option value="nvidia">NVIDIA（純語言模型+TTS）</option></select><label>API key</label>
+  <label>供應商</label><select id="provider"><option value="gemini">Gemini</option><option value="nvidia">NVIDIA（純語言模型+TTS）</option><option value="minimax">MiniMax</option></select><label>API key</label>
   <input id="live-key" type="password" placeholder="AIza…" autocomplete="off">
   <label style="display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px;margin-top:14px">
     <input type="checkbox" id="live-remember" style="width:auto">
@@ -1048,6 +1048,11 @@ async function sendText() {
       const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
       const storyLog = (msg) => { try { const l = JSON.parse(localStorage.getItem("roleplayer-story-log") || "[]"); l.push(new Date().toISOString() + " " + msg); localStorage.setItem("roleplayer-story-log", JSON.stringify(l.slice(-200))); console.log("[story]", msg); } catch {} };
       const callAI = async (sys, userText) => {
+        if (localStorage.getItem("roleplayer-provider") === "minimax") {
+          const tm = localStorage.getItem("roleplayer-text-model-name") || "MiniMax-M2";
+          const r = await fetch("/api/minimax", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
+          const d = await r.json(); if (!r.ok) { setStatus("MiniMax 錯誤 HTTP "+r.status); return ""; } return (d.choices?.[0]?.message?.content || "").trim();
+        }
         if (localStorage.getItem("roleplayer-provider") === "nvidia") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "z-ai/glm-5.3-flash";
           const r = await fetch("/api/nvidia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
