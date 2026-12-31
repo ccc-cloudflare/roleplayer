@@ -1052,7 +1052,19 @@
   "穿越宋朝·書生": "穿越宋朝·书生",
   "穿越航海時代·女航海士": "穿越航海时代·女航海士",
   "穿越航海時代·船長": "穿越航海时代·船长",
-  "貼上網址，或輸入關鍵字搜尋": "贴上网址，或输入关键字搜索"
+  "貼上網址，或輸入關鍵字搜尋": "贴上网址，或输入关键字搜索",
+  "虛擬故事": "虚拟故事",
+  "一整個故事的人一起群聊": "一整个故事的人一起群聊",
+  "莊園主人": "庄园主人",
+  "女主人": "女主人",
+  "女僕": "女仆",
+  "管家": "管家",
+  "女廚工": "女厨工",
+  "騎士": "骑士",
+  "園丁": "园丁",
+  "大小姐": "大小姐",
+  "莊園群聊": "庄园群聊",
+  "中世紀莊園城堡": "中世纪庄园城堡"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1603,7 +1615,19 @@
   "穿越宋朝·書生": "Song Scholar",
   "穿越航海時代·女航海士": "Navigator",
   "穿越航海時代·船長": "Captain",
-  "貼上網址，或輸入關鍵字搜尋": "Paste a URL, or type keywords to search"
+  "貼上網址，或輸入關鍵字搜尋": "Paste a URL, or type keywords to search",
+  "虛擬故事": "Virtual Story",
+  "一整個故事的人一起群聊": "Chat with a whole story cast",
+  "莊園主人": "Manor Lord",
+  "女主人": "Lady of the Manor",
+  "女僕": "Maid",
+  "管家": "Butler",
+  "女廚工": "Kitchen Maid",
+  "騎士": "Knight",
+  "園丁": "Gardener",
+  "大小姐": "Young Lady",
+  "莊園群聊": "Manor Group Chat",
+  "中世紀莊園城堡": "Medieval Manor Castle"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2154,6 +2178,18 @@
   "穿越宋朝·書生": "Lettré Song",
   "穿越航海時代·女航海士": "Navigatrice",
   "穿越航海時代·船長": "Capitaine",
-  "貼上網址，或輸入關鍵字搜尋": "Collez une URL ou tapez des mots-clés"
+  "貼上網址，或輸入關鍵字搜尋": "Collez une URL ou tapez des mots-clés",
+  "虛擬故事": "Histoire virtuelle",
+  "一整個故事的人一起群聊": "Discuter avec tout un récit",
+  "莊園主人": "Seigneur du manoir",
+  "女主人": "Dame du manoir",
+  "女僕": "Servante",
+  "管家": "Majordome",
+  "女廚工": "Cuisinière",
+  "騎士": "Chevalier",
+  "園丁": "Jardinier",
+  "大小姐": "Jeune dame",
+  "莊園群聊": "Discussion du manoir",
+  "中世紀莊園城堡": "Château médiéval"
  }
 }
