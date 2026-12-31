@@ -67,3 +67,16 @@ npm run deploy
 - 雲端 Edge TTS 是微軟 Edge 瀏覽器朗讀服務的非官方介面，免費不用 key，但微軟未公開授權第三方使用，隨時可能被擋；被擋時自動退回瀏覽器內建聲音。正式公開推廣時建議改用使用者自填 Google / Azure key 的官方免費額度。
 - 沒有帳號系統，對話、長期記憶、自訂角色與聲音設定只存在該瀏覽器；清掉瀏覽器資料就沒了，也不會同步到其他裝置。
 - 若站方放了共用 key 又沒設 `ACCESS_CODE`，任何人都能用那把 key 的額度；純 BYOK 部署不用放任何 secret。
+
+## 模組結構
+- public/model.js Character/Story 類別
+- public/data.js 角色/劇本資料
+- public/board.js 板書
+- public/tts.js 語音合成
+- public/music.js 音樂轉譜
+- public/vision.js 視覺分享
+- public/live.js Gemini Live 通話
+- public/chat.js 文字對話/群聊
+- public/attrs.js 角色屬性
+- public/render.js Markdown/程式執行
+- public/app.js 主程式/UI
