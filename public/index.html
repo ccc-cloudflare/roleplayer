@@ -851,6 +851,8 @@ showPage(sessionStorage.getItem("roleplayer-page")||"home");
 
 // ===== 首頁功能卡片 =====
 const FUNCTIONS = [
+  ["story", "story-group", "🏰", "虛擬故事", "一整個故事的人一起群聊"],
+  ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
   ["sc-assistant", "assistant", "🗂️", "私人助理", "行程待辦幫你處理"],
   ["sc-chat", "chat-buddy", "💬", "想聊天", "找人聊聊天"],
   ["sc-interp", "interpreter", "🌐", "翻譯官", "中英文即時口譯"],
@@ -871,8 +873,6 @@ const FUNCTIONS = [
   ["sc-writing", "writing-teacher", "✍️", "學寫作", "構思結構逐句修改"],
   ["sc-debate", "debate-coach", "⚖️", "學辯論", "對方辯手陪你攻防"],
   ["sc-ai", "ai-teacher", "🤖", "學 AI", "學 AI 原理與應用"],
-  ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
-  ["story", "story-group", "🏰", "虛擬故事", "一整個故事的人一起群聊"],
 ];
 function setMode(fn) {
   document.body.dataset.mode = fn ? "fn" : "roleplay";
