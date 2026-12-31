@@ -839,6 +839,17 @@ function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}cat
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);renderLandingScenarios();}};
 $("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };
 $("#clear").onclick = () => {
+  if (current.category === "虛擬故事") {
+    if (!confirm("清除這個劇本所有人的對話記錄？")) return;
+    const sid = localStorage.getItem("roleplayer-story-id") || "castle";
+    const prefix = sid === "castle" ? "story-" : sid + "-";
+    characters.filter(c => c.category === "虛擬故事" && (c.id === "story-group" || c.id.startsWith(prefix))).forEach(c => {
+      localStorage.removeItem("roleplayer-history-" + c.id);
+      localStorage.removeItem("roleplayer-history-" + c.id + "-" + sid);
+      localStorage.removeItem("roleplayer-story-memory-" + c.id);
+    });
+    history = []; loadHistory(); return;
+  }
   if (!confirm(`清除與「${current.name}」的對話記錄？`)) return;
   history = []; saveHistory(); loadHistory();
 };
