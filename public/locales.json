@@ -1066,7 +1066,8 @@
   "莊園群聊": "庄园群聊",
   "中世紀莊園城堡": "中世纪庄园城堡",
   "我扮演：": "我扮演：",
-  "穿越客人": "穿越客人"
+  "穿越客人": "穿越客人",
+  "旁白": "旁白"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1631,7 +1632,8 @@
   "莊園群聊": "Manor Group Chat",
   "中世紀莊園城堡": "Medieval Manor Castle",
   "我扮演：": "I play: ",
-  "穿越客人": "Time-travel guest"
+  "穿越客人": "Time-travel guest",
+  "旁白": "Narrator"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2196,6 +2198,7 @@
   "莊園群聊": "Discussion du manoir",
   "中世紀莊園城堡": "Château médiéval",
   "我扮演：": "Je joue : ",
-  "穿越客人": "Invité voyageur temporel"
+  "穿越客人": "Invité voyageur temporel",
+  "旁白": "Narrateur"
  }
 }
