@@ -706,7 +706,7 @@ $("#settings-save").onclick = () => {
   localStorage.setItem("roleplayer-gsearch-key", $("#gsearch-key").value.trim());
   localStorage.setItem("roleplayer-gsearch-cx", $("#gsearch-cx").value.trim());
   $("#settings-dialog").close();
-  try{localStorage.setItem("roleplayer-provider",$("#provider").value);localStorage.setItem("roleplayer-text-model-name",$("#text-model").value.trim());}catch{} setStatus(v ? "設定已儲存，按 📞 開始通話" : "還沒填 API key");
+  try{localStorage.setItem("roleplayer-provider",$("#provider").value);localStorage.setItem("roleplayer-text-model-name",$("#text-model").value.trim());localStorage.setItem("roleplayer-group-rounds",$("#group-rounds").value);}catch{} setStatus(v ? "設定已儲存，按 📞 開始通話" : "還沒填 API key");
 };
 
 // --- 聊天記錄 markdown：剪貼／下載 ---
@@ -858,7 +858,7 @@ async function sendText() {
         const svg = await callAI("用 SVG 畫圖，只回 svg 標籤，viewBox 0 0 600 500，直引號，字體至少14px，不要註解。", text);
         if (svg.includes("<svg")) showBoard("板書", "```svg\n" + svg + "\n```");
       }
-      for (let round = 0; round < 4; round++) {
+      for (let round = 0; round < (parseInt(localStorage.getItem("roleplayer-group-rounds")||"2")); round++) {
         const transcript = history.slice(-20).map(m => m.content).join("\n");
         const pick = await callAI(`你是故事控制者。場景：${({castle:"中世紀莊園城堡大廳晚餐",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[storyId]}。人物：${cast.filter(c => c.name !== hero).map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，並寫他的台詞，格式「名字：台詞」，只回一行。他就是本人，這是真的，不是演戲。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。已死亡或離開的人物不要再叫他發話，也不要替他寫台詞。第一輪一定要挑一個人回應主角，不要回停；之後如果該停下來等主角回應，只回「停」。`, transcript);
         const pm = pick.match(/^([^：:]{1,8})[：:]([\s\S]*)$/);
