@@ -98,7 +98,7 @@ function loadHistory() {
   let sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
   if (sc && sc.id === "sc-story-castle" && (localStorage.getItem("roleplayer-story-id")||"castle") !== "castle") sc = null;
   if (current.category !== "虛擬故事" && sc && sc.id === "sc-story-castle") sc = null;
-  if (current.id === "story-group" || localStorage.getItem("roleplayer-provider") !== "gemini") { const sid = localStorage.getItem("roleplayer-story-id") || "castle"; const names = {castle:"中世紀莊園城堡",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船",honglou:"紅樓夢",jinping:"金瓶梅",village:"鄉村大家族",city:"都市家庭"}; sc = {name: names[sid], text: names[sid] + "，群聊所有人物都在場。主角可扮演任何一個角色。"}; }
+  if (current.id === "story-group") { const sid = localStorage.getItem("roleplayer-story-id") || "castle"; const names = {castle:"中世紀莊園城堡",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船",honglou:"紅樓夢",jinping:"金瓶梅",village:"鄉村大家族",city:"都市家庭"}; sc = {name: names[sid], text: names[sid] + "，群聊所有人物都在場。主角可扮演任何一個角色。"}; }
   if (sc) { const d = document.createElement("div"); d.style.cssText = "text-align:center;color:var(--muted,#888);font-size:14px;padding:10px;line-height:1.7"; d.textContent = `🎬 場景開始：${sc.name} — ${sc.text}`; chatEl.appendChild(d); }
 
   for (const m of history) { if (m.role==="system") { const d=document.createElement("div"); d.style.cssText="text-align:center;background:#e3ecf7;color:#4a6a98;border-radius:12px;padding:10px;margin:10px;line-height:1.7"; d.textContent=m.content; chatEl.appendChild(d); } else addMsg(m.role === "user" ? "me" : "ai", m.content, false); }
