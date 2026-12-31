@@ -1684,13 +1684,13 @@ function stopLive(closeWs = true) {
 let storyRec = null;
 $("#live-call").onclick = () => {
   if (current.id === "story-group") {
-    if (storyRec) { storyRec.stop(); storyRec = null; setStatus("📞 已掛斷"); return; }
+    if (storyRec) { storyRec.stop(); storyRec = null; const b=$("#live-call"); b.textContent="📞"; b.classList.remove("on"); setStatus("📞 已掛斷"); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setStatus("此瀏覽器不支援語音辨識，請打字"); return; }
     storyRec = new SR(); storyRec.lang = "zh-TW"; storyRec.continuous = true; storyRec.interimResults = false;
     storyRec.onresult = async (e) => { const t = e.results[e.results.length - 1][0].transcript.trim(); if (t) { $("#text").value = t; await sendText(); } };
     storyRec.onerror = () => setStatus("語音辨識錯誤");
-    storyRec.start(); setStatus("🎤 聽你講話中…");
+    storyRec.start(); const b=$("#live-call"); b.textContent="🔴"; b.classList.add("on"); setStatus("🎤 聽你講話中…");
     return;
   }
   live ? (stopLive(), setStatus("📞 已掛斷")) : startLive();
