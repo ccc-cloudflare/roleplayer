@@ -3,7 +3,6 @@ let WORDS={};function t(k){try{const lang=localStorage.getItem("roleplayer-lang"
 let s2t = (t) => t;
 try { const c = OpenCC.Converter({ from: "cn", to: "tw" }); s2t = (t) => c(t); } catch {}
 const BUILTIN = window.BUILTIN;
-const $ = (s) => document.querySelector(s);
 const chatEl = $("#chat"), statusEl = $("#status");
 
 let customs = [];
