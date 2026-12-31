@@ -730,11 +730,11 @@ function renderCharacters() {
 }
 let applyingHash=false;
 function setHashState(page){if(applyingHash)return;const h="#"+page+"/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"");if(location.hash!==h)location.hash=h.slice(1);}
-function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}catch{}; if(typeof showPage==="function")showPage("chat");
+function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}catch{};
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); loadHistory(); setStatus(""); setHashState("chat");
+  renderCharacters(); loadHistory(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
 }
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);renderLandingScenarios();}};
 $("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };
