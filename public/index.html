@@ -921,6 +921,7 @@ async function sendText() {
       const cast = characters.filter(c => c.category === "虛擬故事" && c.id !== "story-group");
       const hero = localStorage.getItem("roleplayer-story-hero") || "莊園主人";
       const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
+      const storyLog = (msg) => { try { const l = JSON.parse(localStorage.getItem("roleplayer-story-log") || "[]"); l.push(new Date().toISOString() + " " + msg); localStorage.setItem("roleplayer-story-log", JSON.stringify(l.slice(-200))); console.log("[story]", msg); } catch {} };
       const callAI = async (sys, userText) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: userText }] }] }) });
         const d = await r.json(); return (d.candidates?.[0]?.content?.parts?.map(x => x.text || "").join("") || "").trim();
@@ -929,6 +930,7 @@ async function sendText() {
         const transcript = history.slice(-20).map(m => m.content).join("\n");
         const pick = await callAI(`你是故事控制者。中世紀莊園城堡，人物：${cast.map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，只回名字（或旁白），如果該停下來等主角回應，只回「停」。`, transcript);
         const name = pick.replace(/[^\u4e00-\u9fff]/g, "");
+        storyLog("director pick=" + pick + " name=" + name);
         if (!name || name === "停") break;
         if (name === "旁白") {
           const line = await callAI("你是旁白，用一句話描述場景，不要加前綴。", transcript);
@@ -944,6 +946,7 @@ async function sendText() {
         const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你只演${actor.name}，只說一句台詞，不要加名字前綴，不要旁白括號。你自己的記憶（你講過的話和你知道的事）：${mem.slice(-20).join("；") || "無"}。別人私下說的你不知道。`, transcript);
         if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         typingBubble.remove();
+        storyLog(actor.name + " line=" + line);
         if (line) { addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); }
       }
     } catch (e) { setStatus("控制者失敗：" + e.message); }
