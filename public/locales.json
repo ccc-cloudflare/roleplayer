@@ -526,7 +526,8 @@
   "電腦專家": "電腦專家",
   "用終端機和板書幫你": "用終端機和板書幫你",
   "終端機": "終端機",
-  "繪圖結果": "繪圖結果"
+  "繪圖結果": "繪圖結果",
+  "打開終端機": "打開終端機"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1165,7 +1166,8 @@
   "電腦專家": "电脑专家",
   "用終端機和板書幫你": "用终端和板书帮你",
   "終端機": "终端",
-  "繪圖結果": "绘图结果"
+  "繪圖結果": "绘图结果",
+  "打開終端機": "打开终端"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1804,7 +1806,8 @@
   "電腦專家": "Computer Expert",
   "用終端機和板書幫你": "Terminal and board help",
   "終端機": "Terminal",
-  "繪圖結果": "Plot result"
+  "繪圖結果": "Plot result",
+  "打開終端機": "Open terminal"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2443,6 +2446,7 @@
   "電腦專家": "Expert informatique",
   "用終端機和板書幫你": "Aide terminal et tableau",
   "終端機": "Terminal",
-  "繪圖結果": "Résultat du tracé"
+  "繪圖結果": "Résultat du tracé",
+  "打開終端機": "Ouvrir le terminal"
  }
 }

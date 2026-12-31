@@ -57,6 +57,12 @@ function renderTerminal() {
   body.scrollTop = body.scrollHeight;
 }
 window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
+$("#term-thumb").onclick = () => {
+  const win = window.ensureTermWin();
+  if (win.style.display === "flex") { win.style.display = "none"; return; }
+  if (termEntries.length) renderTerminal();
+  else { win.querySelector("#term-body").textContent = "（尚無指令，跟電腦專家說「打開終端機」）"; win.style.display = "flex"; }
+};
 window.showPlot = async function(path) {
   // 繪圖結果呈現在板書視窗（終端機是終端機，板書是板書，不另做繪圖工具）
   try {
