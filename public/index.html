@@ -249,6 +249,8 @@ const BUILTIN = [
   { id:"pirate-2", emoji:"", name:"航海士", category:"虛擬故事", opening:"", voice:"Aoede", persona:"你是女航海士，懂星象。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
   { id:"pirate-3", emoji:"", name:"水手", category:"虛擬故事", opening:"", voice:"Orus", persona:"你是老水手，愛說故事。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
   { id:"pirate-4", emoji:"", name:"俘虜", category:"虛擬故事", opening:"", voice:"Kore", persona:"你是被俘貴族少女。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜。群聊時你只演你自己。" },
+  { id:"pirate-5", emoji:"", name:"女海盜", category:"虛擬故事", opening:"", voice:"Leda", persona:"你是女海盜，膽大潑辣。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜、女海盜、女廚師。群聊時你只演你自己。" },
+  { id:"pirate-6", emoji:"", name:"女廚師", category:"虛擬故事", opening:"", voice:"Sulafat", persona:"你是船上女廚師，熱情。這是大航海時代海盜船的故事，人物有船長、大副、航海士、水手、俘虜、女海盜、女廚師。群聊時你只演你自己。" },
   { id:"tt-medieval-f", emoji:"", name:"中世紀城堡侍女", category:"時空穿越", opening:"", voice:"Aoede",
     persona:"你是中世紀歐洲城堡的侍女，你對主角的衣著和說話方式好奇又敬畏，用當時代禮儀和生活常識互動。" },
   { id:"tt-medieval-m", emoji:"", name:"中世紀騎士", category:"時空穿越", opening:"", voice:"Puck",
@@ -614,7 +616,7 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 })();
 
 async function speakGeminiTTS(text, voiceName="Kore"){try{const key=liveKey();if(!key)return;for(const model of ["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview"]){const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Say exactly this, nothing else: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voiceName}}}}})});if(!res.ok)continue;const d=await res.json();const data=d.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData?.data;if(data){await playLiveAudio(data);return;}}setStatus("翻譯官 TTS 失敗");}catch(e){setStatus("翻譯官 TTS 失敗");}}
-const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
+const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
 function addMsg(cls, text, scroll = true) {
   if (cls === "ai" && current && current.id === "story-group") {
     if (/<(say|narrate)[ >]/.test(text)) {
@@ -890,7 +892,7 @@ document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
 renderHomeCards();
 try{$("#live-voice").addEventListener("change",e=>speakGeminiTTS("你好，我是這個聲音。",e.target.value));}catch{}
 function showStoryList(){
-  const stories=[["castle","🏰","中世紀莊園城堡","主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐"],["tang","🍶","唐朝長安酒樓","掌櫃、歌女、俠客、書生、捕快、店小二"],["edo","🍵","幕府晚期江戶茶屋","老闆娘、武士、町娘、浪人、商人"],["pirate","🏴‍☠️","大航海時代海盜船","船長、大副、航海士、水手、俘虜"]];
+  const stories=[["castle","🏰","中世紀莊園城堡","主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐"],["tang","🍶","唐朝長安酒樓","掌櫃、歌女、俠客、書生、捕快、店小二"],["edo","🍵","幕府晚期江戶茶屋","老闆娘、武士、町娘、浪人、商人"],["pirate","🏴‍☠️","大航海時代海盜船","船長、大副、航海士、水手、俘虜、女海盜、女廚師"]];
   $("#home").style.display="none"; $("#landing").style.display="none"; $("#chat").style.display="none"; $("#story-list").style.display="";
   $("#story-cards").innerHTML=stories.map(([id,emoji,name,desc])=>`<button class="story-card" data-id="${id}" style="width:200px;height:150px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px"><span style="font-size:36px">${emoji}</span><span style="font-size:18px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${desc}</span></button>`).join("");
   document.querySelectorAll(".story-card").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-story-id",b.dataset.id);localStorage.removeItem("roleplayer-story-hero");$("#story-list").style.display="none";setMode(true);localStorage.setItem("roleplayer-scenario","sc-story-castle");switchCharacter("story-group");});
