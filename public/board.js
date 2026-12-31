@@ -52,25 +52,155 @@ window.runTerminal = async function(cmd) {
   renderTerminal();
   return entry.out;
 };
-window.extractTerminal = function(reply) {
-  const text = String(reply || "");
-  let cmds = [...text.matchAll(/<terminal>([\s\S]*?)<\/terminal>/gi)].map(m => m[1].trim()).filter(Boolean);
-  if (!cmds.length) cmds = [...text.matchAll(/<parameter[^>]*name=["']cmd["'][^>]*>([\s\S]*?)<\/parameter>/gi)].map(m => m[1].trim()).filter(Boolean);
-  if (!cmds.length && /minimax|invoke/i.test(text)) {
-    // MiniMax 有時把原生工具標記直接吐出來，指令夾在標記之間，甚至吃掉首字母
-    const segs = text.split(/\]<\]minimax\[>\[|<invoke[^>]*>|<\/invoke>|<parameter[^>]*>|<\/parameter>/gi)
-      .map(x => x.trim()).filter(x => x.length > 3 && /;|&&|\b(python3|apk|ls|cat|echo|pwd|date|uname|whoami|pip|git|curl|mkdir|cd)\b/.test(x));
-    cmds = segs.map(x => x.replace(/^ython3\b/, "python3").replace(/^ython\b/, "python")).slice(0, 1);
+// 通用工具標記解析：不綁任何一家模型，也不綁單一工具。
+// 模型可能用各種格式呼叫 run_terminal / write_board：<terminal>/<board> 標籤、XML invoke/parameter、
+// JSON tool_call、GLM arg_key/arg_value、Llama <function=...>、特殊 token <|...|> 或 ]<]xxx[>[、
+// code fence、函數呼叫寫法、$ 指令行。全部攔截、分派到對應工具，標記不顯示、不念出。
+const KNOWN_CMDS = ["python3","python","apk","pip3","pip","ls","cat","echo","pwd","date","uname","whoami","git","curl","wget","mkdir","cd","touch","cp","mv","rm","grep","sed","awk","head","tail","wc","df","free","ps","env","id","hostname","bash","sh","chmod","tar","unzip","zip","jq","find","which","printf","for","while","node","npm"];
+function repairCmd(cmd) {
+  let c = String(cmd || "").trim().replace(/^\$\s+/, "");
+  const first = (c.match(/^[a-z][\w.-]*/i) || [""])[0].toLowerCase();
+  if (first && !KNOWN_CMDS.includes(first)) {
+    const fixed = KNOWN_CMDS.find(k => k.length > first.length && k.endsWith(first));
+    if (fixed) c = fixed + c.slice(first.length);
   }
+  return c;
+}
+function looksLikeShell(s) {
+  const t = String(s || "").trim();
+  if (t.length < 2 || t.length > 2000) return false;
+  const first = (t.match(/^[a-z][\w.-]*/i) || [""])[0].toLowerCase();
+  if (KNOWN_CMDS.includes(first)) return true;
+  if (KNOWN_CMDS.some(k => k.length > first.length && first.length >= 3 && k.endsWith(first))) return true;
+  return /(;|&&|\|\||<<|>>|\s>\s|\s\|\s)/.test(t) && /[a-z]/.test(t) && !/^[\u4e00-\u9fff，。：；、\s]+$/.test(t);
+}
+function parseJsonLoose(s) {
+  const t = String(s || "").trim();
+  const start = t.indexOf("{"), end = t.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(t.slice(start, end + 1)); } catch { return null; }
+}
+function toolFromJson(s) {
+  const o = parseJsonLoose(s);
+  if (!o || typeof o !== "object") return null;
+  const find = (x) => {
+    if (!x || typeof x !== "object") return null;
+    let args = x.arguments ?? x.args ?? x.parameters ?? x.params ?? x.input ?? x;
+    if (typeof args === "string") args = parseJsonLoose(args) || {};
+    const name = String(x.name || x.tool || x.function || "");
+    if (name || args.cmd || args.command || args.content || args.markdown) return { name, args };
+    for (const v of Object.values(x)) { const r = find(v); if (r) return r; }
+    return null;
+  };
+  return find(o);
+}
+function argsFromTags(inner) {
+  const args = {};
+  for (const m of inner.matchAll(/<parameter[^>]*name=["']([\w-]+)["'][^>]*>([\s\S]*?)<\/parameter>/gi)) args[m[1]] = m[2].trim();
+  for (const m of inner.matchAll(/<arg_key>\s*([\w-]+)\s*<\/arg_key>\s*<arg_value>([\s\S]*?)<\/arg_value>/gi)) args[m[1]] = m[2].trim();
+  return args;
+}
+window.extractTools = function(reply, allowCodeFence) {
+  const text = String(reply || "");
+  const terminalCmds = [];
+  let board = null;
+  const addCmd = (c) => { c = repairCmd(c); if (c && looksLikeShell(c) && !terminalCmds.includes(c)) terminalCmds.push(c); };
+  const setBoard = (topic, content) => { content = String(content || "").trim(); if (content && !board) board = { topic: String(topic || "板書").trim() || "板書", content }; };
+  const dispatch = (name, args, plain) => {
+    const n = String(name || "").toLowerCase();
+    args = args || {};
+    if (/board|whiteboard/.test(n)) { setBoard(args.topic || args.title, args.content || args.text || args.markdown || args.body || plain); return true; }
+    if (/terminal|shell|bash|command|exec/.test(n)) { addCmd(args.cmd || args.command || args.shell || args.script || plain); return true; }
+    if (args.cmd || args.command || args.shell || args.script) { addCmd(args.cmd || args.command || args.shell || args.script); return true; }
+    if (args.content || args.markdown) { setBoard(args.topic || args.title, args.content || args.markdown); return true; }
+    return false;
+  };
+  // 1) 明確標籤
+  for (const m of text.matchAll(/<(terminal|cmd|command|shell|run_terminal)>([\s\S]*?)<\/\1>/gi)) addCmd(m[2]);
+  for (const m of text.matchAll(/<(board|whiteboard|write_board)(?:\s+topic=["']([^"']*)["'])?\s*>([\s\S]*?)<\/\1>/gi)) setBoard(m[2], m[3]);
+  // 2) 工具區塊（invoke / tool_call / function_call / function=），依工具名分派
+  for (const m of text.matchAll(/<invoke[^>]*name=["']([\w.-]+)["'][^>]*>([\s\S]*?)<\/invoke>/gi)) {
+    const args = argsFromTags(m[2]); const tj = toolFromJson(m[2]);
+    dispatch(m[1], Object.keys(args).length ? args : (tj && tj.args), m[2].replace(/<[^>]+>/g, "").trim());
+  }
+  for (const m of text.matchAll(/<(tool_call|function_call|function_calls)>([\s\S]*?)<\/\1>/gi)) {
+    const inner = m[2];
+    const tj = toolFromJson(inner);
+    const args = argsFromTags(inner);
+    const nameM = inner.match(/^\s*(run_terminal|write_board|terminal|board)\b/i) || inner.match(/<invoke[^>]*name=["']([\w.-]+)["']/i);
+    if (!dispatch((tj && tj.name) || (nameM && nameM[1]), Object.keys(args).length ? args : (tj && tj.args),
+        inner.replace(/^\s*(run_terminal|write_board)\s*/i, "").replace(/<[^>]+>/g, "").trim())) {
+      for (const seg of inner.split(/\n+/)) addCmd(seg.replace(/^run_terminal\s*/i, ""));
+    }
+  }
+  for (const m of text.matchAll(/<function(?:\s+name)?=["']?([\w.-]+)["']?>([\s\S]*?)<\/function>/gi)) {
+    const tj = toolFromJson(m[2]); dispatch(m[1], tj && tj.args, m[2]);
+  }
+  // 3) 獨立參數標籤
+  if (!terminalCmds.length) for (const m of text.matchAll(/<parameter[^>]*name=["'](?:cmd|command|shell|script)["'][^>]*>([\s\S]*?)<\/parameter>/gi)) addCmd(m[1]);
+  if (!board && /write_board|board/i.test(text)) {
+    const args = argsFromTags(text);
+    if (args.content || args.markdown) setBoard(args.topic || args.title, args.content || args.markdown);
+  }
+  // 4) code fence
+  for (const m of text.matchAll(/```(tool_call|function_call|json|bash|sh|shell|zsh|board|whiteboard|svg)?\s*\n([\s\S]*?)```/gi)) {
+    const lang = (m[1] || "").toLowerCase(), body = m[2].trim();
+    if (["tool_call","function_call","json"].includes(lang)) { const tj = toolFromJson(body); if (tj) dispatch(tj.name, tj.args, ""); }
+    else if (["board","whiteboard"].includes(lang)) setBoard("板書", body);
+    else if (lang === "svg") setBoard("板書", "```svg\n" + body + "\n```");
+    else if (allowCodeFence && ["bash","sh","shell","zsh"].includes(lang)) addCmd(body);
+  }
+  // 5) 原始 SVG 圖
+  const svgM = text.match(/<svg[\s\S]*?<\/svg>/i);
+  if (svgM && !board) setBoard("板書", "```svg\n" + svgM[0] + "\n```");
+  // 6) 函數呼叫寫法
+  for (const m of text.matchAll(/run_terminal\s*\(\s*(?:cmd\s*=\s*)?["']([\s\S]*?)["']\s*\)/gi)) addCmd(m[1]);
+  for (const m of text.matchAll(/write_board\s*\(\s*(?:topic\s*=\s*["']([^"']*)["']\s*,\s*)?(?:content\s*=\s*)?["']([\s\S]*?)["']\s*\)/gi)) setBoard(m[1], m[2]);
+  // 7) 裸 JSON 工具物件
+  if (!terminalCmds.length && !board && /\{\s*"(name|tool|cmd|command|content)"\s*:/.test(text)) {
+    const tj = toolFromJson(text); if (tj) dispatch(tj.name, tj.args, "");
+  }
+  // 8) 特殊 token 之間夾的工具呼叫/指令（任何模型）
+  const hasSpecial = /<\|[^>]*\|>|\]<\][^\[]*\[>\[|<｜[^>]*｜>|tool_call|function_call|<invoke/i.test(text);
+  if (!terminalCmds.length && !board && hasSpecial) {
+    const segs = text.split(/<\|[^>]*\|>|\]<\][^\[]*\[>\[|<｜[^>]*｜>|<\/?(invoke|parameter|tool_call|function_call|function_calls|arg_key|arg_value)[^>]*>/gi)
+      .map(x => (x || "").trim()).filter(Boolean);
+    for (const seg of segs) {
+      const tj = toolFromJson(seg);
+      if (tj && dispatch(tj.name, tj.args, "")) break;
+      const nameM = seg.match(/^(run_terminal|write_board)\b\s*([\s\S]*)$/i);
+      if (nameM && dispatch(nameM[1], {}, nameM[2])) break;
+      addCmd(seg); if (terminalCmds.length) break;
+    }
+  }
+  // 9) $ 指令行
+  if (!terminalCmds.length && allowCodeFence) for (const m of text.matchAll(/^\$\s+(.+)$/gim)) addCmd(m[1]);
+  // 清理：拿掉所有工具標記/特殊 token/工具本體，剩下的才是要說的話
   let clean = text
-    .replace(/<terminal>[\s\S]*?<\/terminal>/gi, "")
-    .replace(/\]<\]minimax\[>\[/g, "")
-    .replace(/<\/?(invoke|parameter|function_call|tool_call)[^>]*>/gi, "")
+    .replace(/<(terminal|cmd|command|shell|run_terminal|board|whiteboard|write_board|tool_call|function_call|function_calls)(\s[^>]*)?>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<invoke[^>]*>[\s\S]*?<\/invoke>/gi, "")
+    .replace(/<function(?:\s+name)?=["']?[\w.-]+["']?>[\s\S]*?<\/function>/gi, "")
+    .replace(/<parameter[^>]*>[\s\S]*?<\/parameter>/gi, "")
+    .replace(/<arg_key>[\s\S]*?<\/arg_value>/gi, "")
+    .replace(/```(tool_call|function_call|json|bash|sh|shell|zsh|board|whiteboard|svg)?\s*\n[\s\S]*?```/gi, "")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, "")
+    .replace(/(run_terminal|write_board)\s*\([\s\S]*?\)/gi, "")
+    .replace(/<\|[^>]*\|>/g, "")
+    .replace(/\]<\]?[^\[]*\[>\[/g, "")
+    .replace(/<｜[^>]*｜>/g, "")
+    .replace(/<\/?(invoke|parameter|tool_call|function_call|function_calls|arg_key|arg_value)[^>]*>/gi, "")
     .trim();
-  // 清掉後若還剩指令/程式/標記殘骸，就不要讓它被念出來
-  if (cmds.length && clean && (clean.includes(cmds[0].slice(0, 20)) || /minimax|invoke|parameter|```|\$\s|python3|apk add|\/workspace\/|\/tmp\//.test(clean))) clean = "";
-  return { cmds, clean };
+  const handled = terminalCmds.length || board;
+  if (handled && clean && ((terminalCmds.length && clean.includes(terminalCmds[0].slice(0, 20))) ||
+      (board && clean.includes(board.content.slice(0, 20))) ||
+      /tool_call|function_call|invoke|parameter|```|\$\s|python3|apk add|\/workspace\/|\/tmp\/|<\|/.test(clean))) clean = "";
+  return { terminalCmds, board, clean, hadMarkup: hasSpecial || !!handled };
 };
+window.extractTerminal = function(reply, allowCodeFence) {
+  const ex = window.extractTools(reply, allowCodeFence);
+  return { cmds: ex.terminalCmds, board: ex.board, clean: ex.clean, hadMarkup: ex.hadMarkup };
+};
+window.cleanToolMarkup = function(reply) { return window.extractTools(reply, false).clean; };
 window.terminalFallbackCmd = function(text) {
   const t = String(text || "");
   const explicit = t.match(/(?:執行|跑|run)[:：\s]+([a-z][\w./-]*(?:\s+[^\s，。；;]+)*)/i);
@@ -83,11 +213,26 @@ window.terminalFallbackCmd = function(text) {
   return "pwd; ls -la";
 };
 window.handleTerminalReply = async function(userText, reply) {
-  if (typeof current === "undefined" || current.id !== "computer-expert") return reply;
-  const ex = window.extractTerminal(reply);
   const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案|建立.*(程式|檔案|表)|寫.*(程式|python)|python/i.test(userText || "");
-  const toRun = ex.cmds.length ? ex.cmds : (wantsTerminal ? [window.terminalFallbackCmd(userText)] : []);
-  for (const cmd of toRun.slice(0, 3)) await window.runTerminal(cmd);
-  if (toRun.length && (!ex.clean || /Ctrl\+Alt\+T|無法.*桌面|沒有.*工具|請.*自己開啟|minimax|invoke|```/.test(ex.clean))) return "好了，結果在終端機視窗裡。";
-  return ex.clean || (toRun.length ? "好了，結果在終端機視窗裡。" : reply);
+  const wantsBoard = /板書|版書|白板|畫上去|寫在板書|畫圖|圖表/.test(userText || "");
+  const ex = window.extractTools(reply, wantsTerminal);
+  const isComputer = typeof current !== "undefined" && current.id === "computer-expert";
+  let didTerminal = false, didBoard = false;
+  if (isComputer && ex.terminalCmds.length) {
+    for (const cmd of ex.terminalCmds.slice(0, 3)) await window.runTerminal(cmd);
+    didTerminal = true;
+  } else if (isComputer && wantsTerminal && !ex.board) {
+    await window.runTerminal(window.terminalFallbackCmd(userText));
+    didTerminal = true;
+  }
+  if (ex.board) { showBoard(ex.board.topic, ex.board.content); didBoard = true; }
+  else if (wantsBoard && !didTerminal && ex.clean && (ex.clean.length > 40 || /\n|\||\$|```/.test(ex.clean))) {
+    // 模型沒用工具格式、直接把板書內容寫在回覆裡：內容上板書，說話只講一句
+    showBoard("板書", ex.clean); didBoard = true; ex.clean = "";
+  }
+  if (didTerminal || didBoard) window.wantBoard = false;
+  const bad = !ex.clean || /Ctrl\+Alt\+T|無法.*桌面|沒有.*工具|請.*自己開啟|tool_call|function_call|invoke|```|<\|/.test(ex.clean);
+  if ((didTerminal || didBoard) && bad)
+    return didTerminal && didBoard ? "好了，終端機和板書都處理好了。" : didTerminal ? "好了，結果在終端機視窗裡。" : "好了，寫在板書上了。";
+  return ex.clean || (ex.hadMarkup ? "好了。" : reply);
 };
