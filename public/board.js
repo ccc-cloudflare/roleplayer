@@ -32,4 +32,48 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 
 const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
 const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
-window.showTerminal = function(cmd, out){ showBoard("終端機", "```\n$ " + cmd + "\n" + out + "\n```"); };
+const termEntries = [];
+function renderTerminal() {
+  const body = termEntries.map(e => "$ " + e.cmd + "\n" + String(e.out == null ? "" : e.out).split("```").join("` ` `")).join("\n");
+  showBoard("終端機", "```\n" + body + "\n```");
+  const bb = $("#board-body"); if (bb) bb.scrollTop = bb.scrollHeight;
+}
+window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
+window.runTerminal = async function(cmd) {
+  cmd = String(cmd || "").trim().slice(0, 500) || "pwd; ls -la";
+  const entry = { cmd, out: "（執行中…）" };
+  termEntries.push(entry); renderTerminal();
+  try {
+    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd }) });
+    const d = await r.json().catch(() => ({}));
+    entry.out = (d.out != null && d.out !== "") ? d.out : "（無輸出）";
+    if (!r.ok) entry.out = "終端機錯誤 HTTP " + r.status + "\n" + entry.out;
+  } catch (e) { entry.out = "終端機連線錯誤：" + e.message; }
+  renderTerminal();
+  return entry.out;
+};
+window.extractTerminal = function(reply) {
+  const cmds = [...String(reply || "").matchAll(/<terminal>([\s\S]*?)<\/terminal>/gi)].map(m => m[1].trim()).filter(Boolean);
+  const clean = String(reply || "").replace(/<terminal>[\s\S]*?<\/terminal>/gi, "").trim();
+  return { cmds, clean };
+};
+window.terminalFallbackCmd = function(text) {
+  const t = String(text || "");
+  const explicit = t.match(/(?:執行|跑|run)[:：\s]+([a-z][\w./-]*(?:\s+[^\s，。；;]+)*)/i);
+  if (explicit) return explicit[1].trim();
+  if (/\buname\b|系統版本|什麼系統/.test(t)) return "uname -a";
+  if (/\bdate\b|幾點|日期|時間/.test(t)) return "date";
+  if (/\bwhoami\b|我是誰|身分/.test(t)) return "whoami; id";
+  if (/\bpwd\b|在哪|目前目錄|工作目錄/.test(t)) return "pwd";
+  if (/\bls\b|列出|檔案|目錄裡|有什麼/.test(t)) return "ls -la";
+  return "pwd; ls -la";
+};
+window.handleTerminalReply = async function(userText, reply) {
+  if (typeof current === "undefined" || current.id !== "computer-expert") return reply;
+  const ex = window.extractTerminal(reply);
+  const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案/i.test(userText || "");
+  const toRun = ex.cmds.length ? ex.cmds : (wantsTerminal ? [window.terminalFallbackCmd(userText)] : []);
+  for (const cmd of toRun.slice(0, 3)) await window.runTerminal(cmd);
+  if (toRun.length && (!ex.clean || /Ctrl\+Alt\+T|無法.*桌面|沒有.*工具|請.*自己開啟/.test(ex.clean))) return "終端機打開了，指令和結果都在終端機視窗裡。";
+  return ex.clean || reply;
+};

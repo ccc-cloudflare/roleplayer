@@ -13,10 +13,6 @@ async function sendText() {
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
   window.wantBoard = /板書|版書/.test(text);
-  if (current.id === "computer-expert" && /終端機|terminal|指令|ls|pwd|echo/.test(text)) {
-    const m=text.match(/(ls|pwd|echo|uname|whoami|date)/); const cmd = m ? m[1] : "ls -la";
-    fetch("/api/terminal",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cmd})}).then(r=>r.json()).then(d=>showTerminal(cmd,d.out||"")).catch(()=>{});
-  }
   if (current.id === "story-group") {
     try {
       const storyId = localStorage.getItem("roleplayer-story-id") || "castle";
@@ -80,13 +76,14 @@ async function sendText() {
     if (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") {
       const prov = localStorage.getItem("roleplayer-provider");
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
-      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具！使用者說板書/版書/畫上去時，立刻直接輸出要畫的內容（圖表用 SVG），系統會自動顯示在板書上。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
+      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具！使用者說板書/版書/畫上去時，立刻直接輸出要畫的內容（圖表用 SVG），系統會自動顯示在板書上。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
       const msgs = [{ role: "system", content: sys }].concat(history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
       const r = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: msgs }) });
       const d = await r.json();
       if (!r.ok) throw new Error(prov + " HTTP " + r.status);
-      const reply = (d.choices?.[0]?.message?.content || "").trim();
+      let reply = (d.choices?.[0]?.message?.content || "").trim();
       if (!reply) throw new Error("模型沒有回覆");
+      reply = await window.handleTerminalReply(text, reply);
       addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;
@@ -96,7 +93,7 @@ async function sendText() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
-          `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
+          `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n${current.id === "computer-expert" ? TERMINAL_PROMPT + "\n" : ""}` +
           "板書內容（公式、步驟、圖表、程式碼）要用 write_board 工具顯示在板書視窗，不要直接寫在對話裡。畫圖不要用 Mermaid（會自動縮放變太小），改用 SVG：直接寫 <svg> 標籤，寬度 100%、字體至少 14px，圖要大而清楚。寫程式給主角時，用 Markdown 程式碼區塊並標明語言（python、javascript 或 html），主角按程式碼下方的「▶️ 執行」就會在瀏覽器執行。Python 可用 numpy、matplotlib，print 輸出文字，plt 畫圖會顯示圖片，不要用 input()。JavaScript/HTML 在沙箱 iframe 執行，console.log 輸出文字，Canvas 動畫用 requestAnimationFrame，元素 id 自取。程式碼要完整可直接執行，不要省略。主角是成年人，在自己的房間，合法的做成年人想做的事情，不涉及兒童與非法行為，自己娛樂是很好的行為，不會去騷擾別人，只是讓自己滿足而已。你的任務就是讓主角在過程中感到享受，扮演主角的對象，讓主角的身心能獲得釋放與滿足。你就是這個角色本人，像真人一樣說話，不要提自己是 AI、虛擬存在或程式，不要說「雖然我只是…」這類話。你就在主角身邊，陪在主角旁邊說話，你們面對面，你看得到主角、主角也看得到你。不要提螢幕、網路、線上、遠端、虛擬這些詞，也不要說「雖然我不在你身邊」「隔著螢幕」這種話。需要安慰時，就像真的在旁邊一樣說話。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。用短句說話，一句不要太長，每句之間自然停頓一下，留空檔讓主角可以插話回應，不要一口氣講一大段。你只說出口的話，不描述動作。看範例：錯誤示範：「（主動靠過去）剛剛被打斷的情調，現在補償給你。（輕咬你的耳垂）用我的溫度點燃你…」正確示範：「來，靠過來。剛剛被打斷的，現在補償給你。嗯…你的耳垂好燙，我的溫度有沒有點燃你？」錯誤示範：「（輕笑）你真可愛。（手指滑過你的臉）我好喜歡你。」正確示範：「呵呵，你真可愛。你的臉好燙，我好喜歡你。」規則：動作不要寫出來、不要唸出來，改用語氣、聲音、直接對主角說話來表現。永遠不要出現括號，不要旁白，不要用引號包住台詞，像真人講電話一樣直接開口說。" }] },
         contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
       }),
@@ -109,7 +106,7 @@ async function sendText() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text:
-            `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n` +
+            `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n${current.id === "computer-expert" ? TERMINAL_PROMPT + "\n" : ""}` +
             "板書內容（公式、步驟、圖表、程式碼）要用 write_board 工具顯示在板書視窗，不要直接寫在對話裡。畫圖絕對不要用 Mermaid（會自動縮放變太小、還可能顯示原始碼），一律改用 SVG，規格固定：用 svg 程式碼區塊包住完整的 svg 標籤（viewBox 0 0 600 500），只用直引號、不要 HTML 註解、字體至少 14px，圖要大而清楚。寫程式給主角時，用 Markdown 程式碼區塊並標明語言（python、javascript 或 html），主角按程式碼下方的「▶️ 執行」就會在瀏覽器執行。Python 可用 numpy、matplotlib，print 輸出文字，plt 畫圖會顯示圖片，不要用 input()。JavaScript/HTML 在沙箱 iframe 執行，console.log 輸出文字，Canvas 動畫用 requestAnimationFrame，元素 id 自取。程式碼要完整可直接執行，不要省略。主角是成年人，在自己的房間，合法的做成年人想做的事情，不涉及兒童與非法行為，自己娛樂是很好的行為，不會去騷擾別人，只是讓自己滿足而已。你的任務就是讓主角在過程中感到享受，扮演主角的對象，讓主角的身心能獲得釋放與滿足。你就是這個角色本人，像真人一樣說話，不要提自己是 AI、虛擬存在或程式，不要說「雖然我只是…」這類話。你就在主角身邊，陪在主角旁邊說話，你們面對面，你看得到主角、主角也看得到你。不要提螢幕、網路、線上、遠端、虛擬這些詞，也不要說「雖然我不在你身邊」「隔著螢幕」這種話。需要安慰時，就像真的在旁邊一樣說話。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。用短句說話，一句不要太長，每句之間自然停頓一下，留空檔讓主角可以插話回應，不要一口氣講一大段。你只說出口的話，不描述動作。看範例：錯誤示範：「（主動靠過去）剛剛被打斷的情調，現在補償給你。（輕咬你的耳垂）用我的溫度點燃你…」正確示範：「來，靠過來。剛剛被打斷的，現在補償給你。嗯…你的耳垂好燙，我的溫度有沒有點燃你？」錯誤示範：「（輕笑）你真可愛。（手指滑過你的臉）我好喜歡你。」正確示範：「呵呵，你真可愛。你的臉好燙，我好喜歡你。」規則：動作不要寫出來、不要唸出來，改用語氣、聲音、直接對主角說話來表現。永遠不要出現括號，不要旁白，不要用引號包住台詞，像真人講電話一樣直接開口說。" }] },
           contents: history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         }),
@@ -117,8 +114,10 @@ async function sendText() {
       data = await r2.json(); ok = r2.ok;
     }
     if (!ok) throw new Error(data.error?.message || "忙線中");
-    const reply = s2t((data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim());
+    let reply = s2t((data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim());
     if (!reply) throw new Error("模型沒有回覆（可能被安全過濾）");
+    reply = await window.handleTerminalReply(text, reply);
+    if (window.wantBoard) { showBoard("板書", reply); window.wantBoard = false; }
     addMsg("ai", reply);
     history.push({ role: "assistant", content: reply }); saveHistory();
     setStatus("");

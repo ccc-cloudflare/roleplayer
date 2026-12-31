@@ -140,6 +140,7 @@ const SCENARIOS = [
 {"id": "sc-ai", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學 AI", "hero": "ai-teacher", "text": "AI 是 AI 老師，陪主角學人工智慧，板書圖表和 Python 範例。先問主角程度和想學的方向。"},
 {"id": "sc-all-coach", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "萬能教練", "hero": "all-coach", "text": "AI 是萬能教練，什麼都能教。先問主角想學什麼和程度，訂計畫一步一步教，板書整理重點。"},
 {"id": "sc-debate", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學辯論", "hero": "debate-coach", "text": "AI 是辯論教練，陪主角學辯論，扮演對方辯手反駁，板書整理論點。先問主角想辯的題目和立場。"},
+{"id": "sc-computer", "group": "最愛", "cat": "最愛", "emoji": "🖥️", "name": "電腦專家", "hero": "computer-expert", "text": "AI 是電腦專家，有真的 Linux 終端機工具 run_terminal（伺服器 Docker Alpine 沙箱）和板書工具 write_board，系統已綁定。使用者說打開終端機、看檔案、執行指令時，立刻用 run_terminal 真的執行（打開終端機用 pwd; ls -la），指令和輸出顯示在終端機視窗；不要叫使用者按 Ctrl+Alt+T，不要說無法操作桌面或沒有工具。文字模式輸出 <terminal>指令</terminal> 系統會攔截執行。先執行看真實輸出再說明，需要整理寫板書。"},
 {"id": "sc-chat", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "想聊天", "hero": "chat-buddy", "text": "AI 是聊天夥伴，陪主角聊聊天，像朋友一樣自然。先主動打招呼，問主角今天過得如何、想聊什麼。"},
 {"id": "sc-language", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學外語", "hero": "language-teacher", "text": "AI 是外語老師，陪主角學外語，對話練習、糾正發音文法，板書寫單字句型。先問主角想學哪種語言和程度。"},
 {"id": "sc-coding", "group": "最愛", "cat": "最愛", "emoji": "⭐", "name": "學程式", "hero": "coding-teacher", "text": "AI 是程式老師，陪主角學寫程式，板書寫範例程式碼可執行，一起除錯。先問主角想學哪種語言和程度。"},
