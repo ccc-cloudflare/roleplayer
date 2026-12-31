@@ -236,5 +236,3 @@ function animateMouth() {
 
 // ===== 👁️ 視覺：鏡頭/螢幕畫面，每秒截圖一張送給 Gemini Live =====
 let vision = { mode: "off", cam: null, screen: null, camVid: null, screenVid: null, timer: null };
-const closedEyeSvg = '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4 Q12 14 22 4"/><path d="M5 8 L4 12"/><path d="M12 10 L12 14"/><path d="M19 8 L20 12"/></svg>';
-const camSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>';
