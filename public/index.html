@@ -983,7 +983,7 @@ async function sendText() {
           continue;
         }
         const actor = cast.find(c => c.name === name);
-        if (!actor || actor.name === hero) break;
+        if (!actor || actor.name === hero) continue;
         setStatus(actor.name + " 輸入中…");
         const typingBubble = addMsg("ai", actor.name + "：…");
         const memKey = "roleplayer-story-memory-" + actor.id;
