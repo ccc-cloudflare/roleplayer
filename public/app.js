@@ -856,7 +856,7 @@ async function sendText() {
         }
         const d = await r.json(); return (d.candidates?.[0]?.content?.parts?.map(x => x.text || "").join("") || "").trim();
       };
-      if (/板書|地圖|畫/.test(text)) {
+      if (/板書|版書|地圖|畫|介紹|圖/.test(text)) {
         const svg = await callAI("用 SVG 畫圖，只回 svg 標籤，viewBox 0 0 600 500，直引號，字體至少14px，不要註解。", text);
         if (svg.includes("<svg")) showBoard("板書", "```svg\n" + svg + "\n```");
       }
