@@ -948,7 +948,7 @@ async function sendText() {
         const typingBubble = addMsg("ai", actor.name + "：…");
         const memKey = "roleplayer-story-memory-" + actor.id;
         let mem = []; try { mem = JSON.parse(localStorage.getItem(memKey) || "[]"); } catch {}
-        const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你只演${actor.name}，只說一句台詞，不要加名字前綴，不要旁白括號。你自己的記憶（你講過的話和你知道的事）：${mem.slice(-20).join("；") || "無"}。別人私下說的你不知道。`, transcript);
+        const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你就是${actor.name}本人，這是真的，不是演戲、不是劇本，不要說自己在演戲或入戲。只說一句台詞，不要加名字前綴，不要旁白括號。你自己的記憶（你講過的話和你知道的事）：${mem.slice(-20).join("；") || "無"}。別人私下說的你不知道。`, transcript);
         if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         typingBubble.remove();
         storyLog(actor.name + " line=" + line);
