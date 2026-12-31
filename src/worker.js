@@ -394,6 +394,11 @@ export default {
       const r = await fetch("http://127.0.0.1:8798/", { method: "POST", headers: { "content-type": "application/json" }, body });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    if (url.pathname === "/api/terminal-file" && request.method === "GET") {
+      const p = url.searchParams.get("path") || "";
+      const r = await fetch("http://127.0.0.1:8798/file?path=" + encodeURIComponent(p));
+      return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/octet-stream", "cache-control": "no-store", "content-security-policy": "sandbox allow-scripts" } });
+    }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);
     if (url.pathname === "/api/chat" && request.method === "POST") {
       return handleChat(request, env);

@@ -39,8 +39,61 @@ function renderTerminal() {
   const bb = $("#board-body"); if (bb) bb.scrollTop = bb.scrollHeight;
 }
 window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
+window.ensurePlotWin = function() {
+  let win = document.querySelector("#plot-win");
+  if (win) return win;
+  win = document.createElement("div");
+  win.id = "plot-win";
+  win.style.cssText = "display:none;position:fixed;left:12px;top:64px;width:min(460px,92vw);max-height:85vh;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column";
+  win.innerHTML = '<div id="plot-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#4a7a5a,#3a6a4a);color:#fff;cursor:move;touch-action:none;flex:none"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖼️ 繪圖結果</span><button id="plot-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div><div id="plot-body" style="overflow:auto;padding:10px;flex:1;text-align:center"></div>';
+  document.body.appendChild(win);
+  win.querySelector("#plot-close").onclick = () => { win.style.display = "none"; };
+  const head = win.querySelector("#plot-head");
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => { if (e.target.tagName === "BUTTON") return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
+  head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; });
+  head.addEventListener("pointerup", () => { drag = null; });
+  return win;
+};
+window.showPlot = async function(path) {
+  try {
+    const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(path));
+    if (!r.ok) return false;
+    const win = window.ensurePlotWin();
+    const body = win.querySelector("#plot-body");
+    body.innerHTML = "";
+    if (/\.html?$/i.test(path)) {
+      const frame = document.createElement("iframe");
+      frame.src = "/api/terminal-file?path=" + encodeURIComponent(path);
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.style.cssText = "width:100%;height:62vh;border:none;border-radius:8px;background:#fff";
+      body.appendChild(frame);
+      const cap2 = document.createElement("div");
+      cap2.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
+      cap2.textContent = path;
+      body.appendChild(cap2);
+      win.style.display = "flex";
+      return true;
+    }
+    const blob = await r.blob();
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(blob);
+    img.style.cssText = "max-width:100%;height:auto;border-radius:8px";
+    img.alt = path;
+    body.appendChild(img);
+    const cap = document.createElement("div");
+    cap.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
+    cap.textContent = path;
+    body.appendChild(cap);
+    win.style.display = "flex";
+    return true;
+  } catch { return false; }
+};
 window.runTerminal = async function(cmd) {
-  cmd = String(cmd || "").trim().slice(0, 2000) || "pwd; ls -la";
+  cmd = String(cmd || "").trim()
+    .replace(/^[>$]\s+/, "").replace(/^cmd>\s*/i, "")
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .slice(0, 20000) || "pwd; ls -la";
   const entry = { cmd, out: "（執行中…）" };
   termEntries.push(entry); renderTerminal();
   try {
@@ -49,7 +102,16 @@ window.runTerminal = async function(cmd) {
     entry.out = (d.out != null && d.out !== "") ? d.out : "（無輸出）";
     if (!r.ok) entry.out = "終端機錯誤 HTTP " + r.status + "\n" + entry.out;
   } catch (e) { entry.out = "終端機連線錯誤：" + e.message; }
+  // 繪圖協定：輸出裡的 [[IMAGE:路徑]] 或 /workspace 下的圖檔路徑，自動呈現在繪圖結果視窗
+  const imgPaths = [...String(entry.out).matchAll(/\[\[(?:PLOT|IMAGE):(\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp))\]\]/gi)].map(m => m[1]);
+  if (!imgPaths.length) {
+    const m = String(entry.out).match(/\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp)/i) ||
+              cmd.match(/savefig\(\s*["'](\/workspace\/[\w./-]+\.(?:png|jpg|jpeg|gif|svg|webp))["']/i);
+    if (m && !/error|traceback/i.test(entry.out)) imgPaths.push(m[1] || m[0]);
+  }
+  entry.out = String(entry.out).replace(/\[\[(?:PLOT|IMAGE):[^\]]+\]\]/g, "（成果已顯示在繪圖結果視窗）");
   renderTerminal();
+  for (const p of [...new Set(imgPaths)]) await window.showPlot(p);
   return entry.out;
 };
 // 通用工具標記解析：不綁任何一家模型，也不綁單一工具。
@@ -185,6 +247,7 @@ window.extractTools = function(reply, allowCodeFence) {
     .replace(/```(tool_call|function_call|json|bash|sh|shell|zsh|board|whiteboard|svg)?\s*\n[\s\S]*?```/gi, "")
     .replace(/<svg[\s\S]*?<\/svg>/gi, "")
     .replace(/(run_terminal|write_board)\s*\([\s\S]*?\)/gi, "")
+    .replace(/\[\[IMAGE:[^\]]+\]\]/g, "")
     .replace(/<\|[^>]*\|>/g, "")
     .replace(/\]<\]?[^\[]*\[>\[/g, "")
     .replace(/<｜[^>]*｜>/g, "")
