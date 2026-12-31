@@ -12,6 +12,7 @@ async function sendText() {
   const key = liveKey();
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
+  if (current.id !== "story-group" && /板書|版書/.test(text)) { showBoard("板書", text); }
   if (current.id === "story-group") {
     try {
       const storyId = localStorage.getItem("roleplayer-story-id") || "castle";
