@@ -928,7 +928,7 @@ async function sendText() {
       };
       for (let round = 0; round < 4; round++) {
         const transcript = history.slice(-20).map(m => m.content).join("\n");
-        const pick = await callAI(`你是故事控制者。中世紀莊園城堡，人物：${cast.map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，只回名字（或旁白），如果該停下來等主角回應，只回「停」。`, transcript);
+        const pick = await callAI(`你是故事控制者。中世紀莊園城堡大廳晚餐場景，不要市集。人物：${cast.map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，只回名字。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。如果該停下來等主角回應，只回「停」。`, transcript);
         const name = pick.replace(/[^\u4e00-\u9fff]/g, "");
         storyLog("director pick=" + pick + " name=" + name);
         if (!name || name === "停") break;
