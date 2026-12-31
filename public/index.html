@@ -1428,7 +1428,8 @@ async function startLive() {
     }
     if (sc.turnComplete) { live.aiTurn = false; live.lastTurnEnd = Date.now();
       if (live.inText.trim()) { history.push({ role: "user", content: s2t(live.inText.trim()) }); autoMemory(s2t(live.inText.trim())); }
-      if (live.outText.trim()) { history.push({ role: "assistant", content: s2t(live.outText.trim()) }); }
+      if (live.outText.trim()) { history.push({ role: "assistant", content: s2t(live.outText.trim()) });
+        if (current.id === "story-group" && live.outBubble) { const t = s2t(live.outText.trim()); live.outBubble.remove(); addMsg("ai", t); } }
       saveHistory();
       live.inText = ""; live.outText = ""; live.inBubble = null; live.outBubble = null; live.heardBubble = null;
       if (localStorage.getItem("roleplayer-continue") === "1") {
