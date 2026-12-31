@@ -40,7 +40,7 @@ function renderTerminal() {
 }
 window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
 window.runTerminal = async function(cmd) {
-  cmd = String(cmd || "").trim().slice(0, 500) || "pwd; ls -la";
+  cmd = String(cmd || "").trim().slice(0, 2000) || "pwd; ls -la";
   const entry = { cmd, out: "（執行中…）" };
   termEntries.push(entry); renderTerminal();
   try {
@@ -53,8 +53,22 @@ window.runTerminal = async function(cmd) {
   return entry.out;
 };
 window.extractTerminal = function(reply) {
-  const cmds = [...String(reply || "").matchAll(/<terminal>([\s\S]*?)<\/terminal>/gi)].map(m => m[1].trim()).filter(Boolean);
-  const clean = String(reply || "").replace(/<terminal>[\s\S]*?<\/terminal>/gi, "").trim();
+  const text = String(reply || "");
+  let cmds = [...text.matchAll(/<terminal>([\s\S]*?)<\/terminal>/gi)].map(m => m[1].trim()).filter(Boolean);
+  if (!cmds.length) cmds = [...text.matchAll(/<parameter[^>]*name=["']cmd["'][^>]*>([\s\S]*?)<\/parameter>/gi)].map(m => m[1].trim()).filter(Boolean);
+  if (!cmds.length && /minimax|invoke/i.test(text)) {
+    // MiniMax 有時把原生工具標記直接吐出來，指令夾在標記之間，甚至吃掉首字母
+    const segs = text.split(/\]<\]minimax\[>\[|<invoke[^>]*>|<\/invoke>|<parameter[^>]*>|<\/parameter>/gi)
+      .map(x => x.trim()).filter(x => x.length > 3 && /;|&&|\b(python3|apk|ls|cat|echo|pwd|date|uname|whoami|pip|git|curl|mkdir|cd)\b/.test(x));
+    cmds = segs.map(x => x.replace(/^ython3\b/, "python3").replace(/^ython\b/, "python")).slice(0, 1);
+  }
+  let clean = text
+    .replace(/<terminal>[\s\S]*?<\/terminal>/gi, "")
+    .replace(/\]<\]minimax\[>\[/g, "")
+    .replace(/<\/?(invoke|parameter|function_call|tool_call)[^>]*>/gi, "")
+    .trim();
+  // 清掉後若還剩指令/程式/標記殘骸，就不要讓它被念出來
+  if (cmds.length && clean && (clean.includes(cmds[0].slice(0, 20)) || /minimax|invoke|parameter|```|\$\s|python3|apk add|\/workspace\/|\/tmp\//.test(clean))) clean = "";
   return { cmds, clean };
 };
 window.terminalFallbackCmd = function(text) {
@@ -71,9 +85,9 @@ window.terminalFallbackCmd = function(text) {
 window.handleTerminalReply = async function(userText, reply) {
   if (typeof current === "undefined" || current.id !== "computer-expert") return reply;
   const ex = window.extractTerminal(reply);
-  const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案/i.test(userText || "");
+  const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案|建立.*(程式|檔案|表)|寫.*(程式|python)|python/i.test(userText || "");
   const toRun = ex.cmds.length ? ex.cmds : (wantsTerminal ? [window.terminalFallbackCmd(userText)] : []);
   for (const cmd of toRun.slice(0, 3)) await window.runTerminal(cmd);
-  if (toRun.length && (!ex.clean || /Ctrl\+Alt\+T|無法.*桌面|沒有.*工具|請.*自己開啟/.test(ex.clean))) return "終端機打開了，指令和結果都在終端機視窗裡。";
-  return ex.clean || reply;
+  if (toRun.length && (!ex.clean || /Ctrl\+Alt\+T|無法.*桌面|沒有.*工具|請.*自己開啟|minimax|invoke|```/.test(ex.clean))) return "好了，結果在終端機視窗裡。";
+  return ex.clean || (toRun.length ? "好了，結果在終端機視窗裡。" : reply);
 };
