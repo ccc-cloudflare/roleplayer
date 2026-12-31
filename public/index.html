@@ -1637,7 +1637,7 @@ async function startLive() {
   ws.onclose = (e) => { if (live) { setStatus("📞 通話結束" + (e.reason ? "：" + e.reason : "")); stopLive(false); } };
 }
 let ttsCtx = null;
-function playLiveAudio(b64) {
+function playLiveAudio(b64) { if (localStorage.getItem("roleplayer-story-mute")==="1") return Promise.resolve();
   if (!live) { ttsCtx = ttsCtx || new (window.AudioContext || window.webkitAudioContext)(); const i16 = int16FromB64(b64); const buf = ttsCtx.createBuffer(1, i16.length, 24000); const ch = buf.getChannelData(0); for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 0x8000; const src = ttsCtx.createBufferSource(); src.buffer = buf; src.connect(ttsCtx.destination); src.start(); return new Promise(r => src.onended = r); }
   const i16 = int16FromB64(b64);
   const buf = live.ctx.createBuffer(1, i16.length, 24000);
