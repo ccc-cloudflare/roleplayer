@@ -78,15 +78,39 @@ async function sendText() {
     if (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") {
       const prov = localStorage.getItem("roleplayer-provider");
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
-      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具！使用者說板書/版書/畫上去時，用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
+      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
       const msgs = [{ role: "system", content: sys }].concat(history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
-      window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史）", msgs);
-      const r = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: msgs }) });
-      const d = await r.json();
+      const tools = [];
+      if (current.id === "computer-expert") tools.push({ type: "function", function: { name: "run_terminal", description: "在伺服器 Docker Alpine Linux 沙箱執行 sh 指令。呼叫後系統會自動把指令和結果顯示在使用者的終端機視窗，你不需要操作終端機視窗。使用者要打開終端機、查檔案/系統、寫程式執行、裝套件、繪圖存檔時必須呼叫，不要只用文字說你會做。", parameters: { type: "object", properties: { cmd: { type: "string", description: "完整 sh 指令，一次執行完，非互動式，ASCII 引號" } }, required: ["cmd"] } } });
+      tools.push({ type: "function", function: { name: "write_board", description: "把整理好的文字、公式、表格、SVG 圖顯示在使用者的板書視窗。使用者要板書/版書/畫上去時必須呼叫，不要只用文字說你會寫。", parameters: { type: "object", properties: { topic: { type: "string", description: "板書主題" }, content: { type: "string", description: "板書內容，Markdown，圖表用 SVG" } }, required: ["topic", "content"] } } });
+      window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史+tools）", { messages: msgs, tools });
+      const callModel = async (messages, withTools) => {
+        const body = { model: tm, messages };
+        if (withTools) { body.tools = tools; body.tool_choice = "auto"; }
+        const rr = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) });
+        return { r: rr, d: await rr.json() };
+      };
+      let { r, d } = await callModel(msgs, true);
+      if (!r.ok) { window.debugLog("error", prov + " 不接受 tools，改用標籤模式重送", "HTTP " + r.status + " " + JSON.stringify(d).slice(0, 500)); ({ r, d } = await callModel(msgs, false)); }
       if (!r.ok) throw new Error(prov + " HTTP " + r.status);
-      let reply = (d.choices?.[0]?.message?.content || "").trim();
-      window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", reply || JSON.stringify(d));
-      if (!reply) throw new Error("模型沒有回覆");
+      let msg0 = d.choices?.[0]?.message || {};
+      let reply = (msg0.content || "").trim();
+      window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", msg0);
+      // 真正的 tool call：執行並自動顯示，再把結果回給模型講結論（最多兩輪工具）
+      for (let round = 0; round < 2 && msg0.tool_calls?.length; round++) {
+        const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
+        const results = await window.executeToolCalls(calls);
+        const msgs2 = msgs.concat([{ role: "assistant", content: reply || null, tool_calls: msg0.tool_calls }],
+          results.map(x => ({ role: "tool", tool_call_id: x.id, content: x.content })),
+          [{ role: "system", content: "工具已執行，指令和結果已自動顯示在使用者視窗。現在只用一兩句短句跟使用者溝通結論，不要念指令、程式、輸出或板書內容。需要再執行就再呼叫工具。" }]);
+        window.debugLog("input", "工具結果回給模型 " + prov + " / " + tm, results);
+        ({ r, d } = await callModel(msgs2, true));
+        if (!r.ok) { reply = reply || "好了，結果在視窗裡。"; break; }
+        msg0 = d.choices?.[0]?.message || {};
+        reply = (msg0.content || "").trim() || reply;
+        window.debugLog("output", "模型原始回覆（工具後）" + prov + " / " + tm, msg0);
+      }
+      if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);
       addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);

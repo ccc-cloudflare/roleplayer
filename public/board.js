@@ -284,6 +284,28 @@ window.terminalFallbackCmd = function(text) {
   if (/\bls\b|列出|檔案|目錄裡|有什麼/.test(t)) return "ls -la";
   return "pwd; ls -la";
 };
+// 真正的 tool call 執行：模型呼叫 run_terminal/write_board，系統自動顯示在終端機/板書視窗
+window.executeToolCalls = async function(calls) {
+  const results = [];
+  for (const call of (calls || []).slice(0, 3)) {
+    let args = call.args || {};
+    if (typeof args === "string") { try { args = JSON.parse(args); } catch { args = { cmd: args }; } }
+    window.debugLog("tool", "tool call：" + call.name, args);
+    if (call.name === "run_terminal") {
+      if (typeof current !== "undefined" && current.id === "computer-expert") {
+        const out = await window.runTerminal(args.cmd || args.command || "pwd; ls -la");
+        results.push({ id: call.id, name: call.name, content: String(out).slice(0, 4000) });
+      } else results.push({ id: call.id, name: call.name, content: "只有電腦專家能使用終端機" });
+    } else if (call.name === "write_board") {
+      showBoard(args.topic || args.title || "板書", args.content || args.text || "");
+      window.wantBoard = false;
+      results.push({ id: call.id, name: call.name, content: "已顯示在板書視窗" });
+    } else {
+      results.push({ id: call.id, name: call.name, content: "未知工具" });
+    }
+  }
+  return results;
+};
 window.handleTerminalReply = async function(userText, reply) {
   const wantsTerminal = /終端機|terminal|指令|命令列|shell|執行|跑一下|看一下檔案|列出檔案|建立.*(程式|檔案|表)|寫.*(程式|python)|python/i.test(userText || "");
   const wantsBoard = /板書|版書|白板|畫上去|寫在板書|畫圖|圖表/.test(userText || "");
