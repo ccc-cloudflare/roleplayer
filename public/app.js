@@ -881,7 +881,7 @@ async function sendText() {
         if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         typingBubble.remove();
         storyLog(actor.name + " line=" + line);
-        if (line) { const bubble = addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); const ok = localStorage.getItem("roleplayer-story-mute")==="1" ? true : await speakGeminiTTS(line, localStorage.getItem("roleplayer-voice-" + actor.id) || actor.voice); if (!ok && bubble) bubble.textContent += " 🔊❌"; }
+        if (line) { const bubble = addMsg("ai", actor.name + "：" + line); history.push({ role: "assistant", content: actor.name + "：" + line }); saveHistory(); const ttsP = localStorage.getItem("roleplayer-story-mute")==="1" ? Promise.resolve(true) : speakGeminiTTS(line, localStorage.getItem("roleplayer-voice-" + actor.id) || actor.voice); const ok = await ttsP; if (!ok && bubble) bubble.textContent += " 🔊❌"; }
       }
     } catch (e) { setStatus("控制者失敗：" + e.message); }
     sending = false; setStatus("");
