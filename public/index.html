@@ -469,7 +469,8 @@ let current = characters.find(c => c.id === localStorage.getItem("roleplayer-cur
 let history = [];
 
 function setStatus(t) {
-  const sc = typeof SCENARIOS !== "undefined" && SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  let sc = typeof SCENARIOS !== "undefined" && SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  if (typeof current !== "undefined" && current && current.category === "虛擬故事") sc = {name: ({castle:"中世紀莊園城堡",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[localStorage.getItem("roleplayer-story-id")||"castle"]};
   statusEl.textContent = (sc ? `🎬 ${sc.name}` : "") + (t ? (sc ? " · " : "") + t : "");
 }
 // ===== Pyodide：需要才下載，瀏覽器快取後下次免下載 =====
@@ -1724,7 +1725,7 @@ $("#live-call").onclick = () => {
     if (!SR) { setStatus("此瀏覽器不支援語音辨識，請打字"); return; }
     storyRec = new SR(); storyRec.lang = "zh-TW"; storyRec.continuous = true; storyRec.interimResults = false;
     storyRec.onresult = async (e) => { const t = e.results[e.results.length - 1][0].transcript.trim(); if (t) { $("#text").value = t; await sendText(); } };
-    storyRec.onerror = () => setStatus("語音辨識錯誤");
+    storyRec.onerror = () => setStatus("語音辨識錯誤"); storyRec.onend = () => { if (storyRec && !window.storyStopped) try { storyRec.start(); } catch {} };
     window.storyStopped = false; if (ttsCtx) ttsCtx.resume(); storyRec.start(); const b=$("#live-call"); b.textContent="🔴"; b.classList.add("on"); setStatus("🎤 聽你講話中…");
     return;
   }
