@@ -615,7 +615,37 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
   new ResizeObserver(() => { if (win.style.display !== "none") saveRect(); }).observe(win);
 })();
 
-async function speakGeminiTTS(text, voiceName="Kore"){try{const key=liveKey();if(!key)return false;for(const model of ["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview"]){const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Say exactly this, nothing else: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voiceName}}}}})});if(!res.ok)continue;const d=await res.json();const data=d.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData?.data;if(data){await playLiveAudio(data);return true;}}setStatus("發音失敗");return false;}catch(e){setStatus("發音失敗");return false;}}
+const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
+function ttsLog(msg){ try{ const l=JSON.parse(localStorage.getItem("roleplayer-story-log")||"[]"); l.push(new Date().toISOString()+" "+msg); localStorage.setItem("roleplayer-story-log",JSON.stringify(l.slice(-200))); console.log("[story]",msg); }catch{} }
+async function speakEdgeFallback(text, voiceName){
+  try{
+    const res = await fetch("/api/tts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text,voice:EDGE_FALLBACK[voiceName]||"zh-TW-HsiaoChenNeural"})});
+    if(!res.ok){ ttsLog("tts edge fallback HTTP "+res.status); return false; }
+    const buf = await res.arrayBuffer();
+    const ctx = ttsCtx || (ttsCtx = new (window.AudioContext||window.webkitAudioContext)());
+    const audio = await ctx.decodeAudioData(buf);
+    await new Promise(r=>{ const s=ctx.createBufferSource(); s.buffer=audio; s.connect(ctx.destination); s.onended=r; s.start(); });
+    return true;
+  }catch(e){ ttsLog("tts edge fallback error "+(e&&e.message)); return false; }
+}
+async function speakGeminiTTS(text, voiceName="Kore"){
+  const key = liveKey();
+  if(key){
+    for(const model of ["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview"]){
+      try{
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Say exactly this, nothing else: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}})});
+        if(!res.ok){ ttsLog("tts "+model+" HTTP "+res.status); if(res.status===429) break; continue; }
+        const d = await res.json();
+        const data = d.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData?.data;
+        if(data){ await playLiveAudio(data); return true; }
+        ttsLog("tts "+model+" no audio in response");
+      }catch(e){ ttsLog("tts "+model+" error "+(e&&e.message)); }
+    }
+  }
+  if(await speakEdgeFallback(text, voiceName)) return true;
+  setStatus("發音失敗");
+  return false;
+}}}})});if(!res.ok)continue;const d=await res.json();const data=d.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData?.data;if(data){await playLiveAudio(data);return true;}}setStatus("發音失敗");return false;}catch(e){setStatus("發音失敗");return false;}}
 const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
 function addMsg(cls, text, scroll = true) {
   if (cls === "ai" && current && current.id === "story-group") {
