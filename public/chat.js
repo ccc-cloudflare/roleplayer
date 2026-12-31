@@ -13,6 +13,10 @@ async function sendText() {
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
   window.wantBoard = /板書|版書/.test(text);
+  if (current.id === "computer-expert" && /終端機|terminal|指令|ls|pwd|echo/.test(text)) {
+    const cmd = text.replace(/.*?(ls|pwd|echo|uname|whoami|date).*/, "$1") || "ls";
+    fetch("/api/terminal",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cmd})}).then(r=>r.json()).then(d=>showTerminal(cmd,d.out||"")).catch(()=>{});
+  }
   if (current.id === "story-group") {
     try {
       const storyId = localStorage.getItem("roleplayer-story-id") || "castle";
