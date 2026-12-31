@@ -277,6 +277,7 @@ const FUNCTIONS = [
   ["", "", "🎭", "角色扮演", "選角色和劇本一起演"],
   ["sc-assistant", "assistant", "🗂️", "私人助理", "行程待辦幫你處理"],
   ["sc-chat", "chat-buddy", "💬", "想聊天", "找人聊聊天"],
+  ["sc-computer", "computer-expert", "🖥️", "電腦專家", "用終端機和板書幫你"],
   ["sc-interp", "interpreter", "🌐", "翻譯官", "中英文即時口譯"],
   ["sc-language", "language-teacher", "🗣️", "學外語", "對話練習糾正發音"],
   ["sc-coding", "coding-teacher", "💻", "學程式", "寫程式執行看結果"],
@@ -295,7 +296,6 @@ const FUNCTIONS = [
   ["sc-writing", "writing-teacher", "✍️", "學寫作", "構思結構逐句修改"],
   ["sc-debate", "debate-coach", "⚖️", "學辯論", "對方辯手陪你攻防"],
   ["sc-ai", "ai-teacher", "🤖", "學 AI", "學 AI 原理與應用"],
-  ["sc-computer", "computer-expert", "🖥️", "電腦專家", "用終端機和板書幫你"],
 ];
 function setMode(fn) {
   document.body.dataset.mode = fn ? "fn" : "roleplay";
