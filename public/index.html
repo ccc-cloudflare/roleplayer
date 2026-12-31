@@ -910,8 +910,8 @@ function setMode(fn) {
   if (editOpt) editOpt.style.display = "";
 }
 function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) =>
-  `<button class="fn-card" data-i="${i}" style="width:160px;height:130px;border:1px solid #163d6b;border-radius:18px;background:linear-gradient(160deg,#7aa6d8,#5a8ac2);color:#fff;box-shadow:0 4px 14px rgba(29,78,137,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px">
-   <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#fff">${t(name)}</span><span style="font-size:13px;color:#cfe0f2">${t(desc)}</span></button>`).join("");
+  `<button class="fn-card" data-i="${i}" style="width:160px;height:130px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px">
+   <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${t(desc)}</span></button>`).join("");
 document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
   const [sc, hero] = FUNCTIONS[+b.dataset.i];
   if (sc === "story") { showStoryList(); return; }
