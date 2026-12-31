@@ -677,12 +677,13 @@ function addPlayMsg(cls, text, onPlay) {
   chatEl.scrollTop = chatEl.scrollHeight;
   return d;
 }
-function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id, JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
+function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : ""), JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
 function loadHistory() {
   suppressBoard = true; setTimeout(() => suppressBoard = false, 500);
-  try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id) || "[]"); } catch { history = []; }
+  try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : "")) || "[]"); } catch { history = []; }
   chatEl.innerHTML = "";
-  const sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  let sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  if (current.id === "story-group") { const sid = localStorage.getItem("roleplayer-story-id") || "castle"; const names = {castle:"中世紀莊園城堡",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"}; sc = {name: names[sid], text: names[sid] + "，群聊所有人物都在場。主角可扮演任何一個角色。"}; }
   if (sc) { const d = document.createElement("div"); d.style.cssText = "text-align:center;color:var(--muted,#888);font-size:14px;padding:10px;line-height:1.7"; d.textContent = `🎬 場景開始：${sc.name} — ${sc.text}`; chatEl.appendChild(d); }
 
   for (const m of history) { if (m.role==="system") { const d=document.createElement("div"); d.style.cssText="text-align:center;background:#e3ecf7;color:#4a6a98;border-radius:12px;padding:10px;margin:10px;line-height:1.7"; d.textContent=m.content; chatEl.appendChild(d); } else addMsg(m.role === "user" ? "me" : "ai", m.content, false); }
