@@ -14,7 +14,7 @@ async function sendText() {
   sending = true; setStatus(current.name + " 輸入中…");
   window.wantBoard = /板書|版書/.test(text);
   if (current.id === "computer-expert" && /終端機|terminal|指令|ls|pwd|echo/.test(text)) {
-    const cmd = text.replace(/.*?(ls|pwd|echo|uname|whoami|date).*/, "$1") || "ls";
+    const m=text.match(/(ls|pwd|echo|uname|whoami|date)/); const cmd = m ? m[1] : "ls -la";
     fetch("/api/terminal",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({cmd})}).then(r=>r.json()).then(d=>showTerminal(cmd,d.out||"")).catch(()=>{});
   }
   if (current.id === "story-group") {
