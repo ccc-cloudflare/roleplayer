@@ -455,6 +455,8 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
 function ttsLog(msg){ try{ const l=JSON.parse(localStorage.getItem("roleplayer-story-log")||"[]"); l.push(new Date().toISOString()+" "+msg); localStorage.setItem("roleplayer-story-log",JSON.stringify(l.slice(-200))); console.log("[story]",msg); }catch{} }
 async function speakEdgeFallback(text, voiceName){
+  const parts = text.split(/(?<=[。！？])/).filter(x=>x.trim());
+  if (parts.length > 1) { for (const part of parts) { if (!await speakEdgeFallback(part, voiceName)) return false; } return true; }
   try{
     const res = await fetch("/api/tts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text,voice:EDGE_FALLBACK[voiceName]||"zh-TW-HsiaoChenNeural"})});
     if(!res.ok){ ttsLog("tts edge fallback HTTP "+res.status); return false; }
