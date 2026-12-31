@@ -33,34 +33,36 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
 const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
 const termEntries = [];
-function renderTerminal() {
-  const body = termEntries.map(e => "$ " + e.cmd + "\n" + String(e.out == null ? "" : e.out).split("```").join("` ` `")).join("\n");
-  showBoard("終端機", "```\n" + body + "\n```");
-  const bb = $("#board-body"); if (bb) bb.scrollTop = bb.scrollHeight;
-}
-window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
-window.ensurePlotWin = function() {
-  let win = document.querySelector("#plot-win");
+window.ensureTermWin = function() {
+  let win = document.querySelector("#term-win");
   if (win) return win;
   win = document.createElement("div");
-  win.id = "plot-win";
-  win.style.cssText = "display:none;position:fixed;left:12px;top:64px;width:min(460px,92vw);max-height:85vh;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column";
-  win.innerHTML = '<div id="plot-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#4a7a5a,#3a6a4a);color:#fff;cursor:move;touch-action:none;flex:none"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖼️ 繪圖結果</span><button id="plot-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div><div id="plot-body" style="overflow:auto;padding:10px;flex:1;text-align:center"></div>';
+  win.id = "term-win";
+  win.style.cssText = "display:none;position:fixed;left:12px;top:64px;width:min(460px,92vw);height:45vh;min-width:220px;min-height:140px;max-width:96vw;max-height:85vh;background:#10151c;border:1px solid #33404f;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column";
+  win.innerHTML = '<div id="term-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#2b3542,#1d2530);color:#fff;cursor:move;touch-action:none;flex:none"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖥️ 終端機</span><button id="term-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div><pre id="term-body" style="overflow:auto;padding:12px 14px;flex:1;margin:0;color:#d7e3f2;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></pre>';
   document.body.appendChild(win);
-  win.querySelector("#plot-close").onclick = () => { win.style.display = "none"; };
-  const head = win.querySelector("#plot-head");
+  win.querySelector("#term-close").onclick = () => { win.style.display = "none"; };
+  const head = win.querySelector("#term-head");
   let drag = null;
   head.addEventListener("pointerdown", (e) => { if (e.target.tagName === "BUTTON") return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
   head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; });
   head.addEventListener("pointerup", () => { drag = null; });
   return win;
 };
+function renderTerminal() {
+  const win = window.ensureTermWin();
+  const body = win.querySelector("#term-body");
+  body.textContent = termEntries.map(e => "$ " + e.cmd + "\n" + String(e.out == null ? "" : e.out)).join("\n");
+  win.style.display = "flex";
+  body.scrollTop = body.scrollHeight;
+}
+window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
 window.showPlot = async function(path) {
+  // 繪圖結果呈現在板書視窗（終端機是終端機，板書是板書，不另做繪圖工具）
   try {
-    const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(path));
-    if (!r.ok) return false;
-    const win = window.ensurePlotWin();
-    const body = win.querySelector("#plot-body");
+    const win = $("#board-win"), body = $("#board-body");
+    if (!win || !body) return false;
+    $("#board-title").textContent = "📝 板書：繪圖結果";
     body.innerHTML = "";
     if (/\.html?$/i.test(path)) {
       const frame = document.createElement("iframe");
@@ -68,24 +70,23 @@ window.showPlot = async function(path) {
       frame.setAttribute("sandbox", "allow-scripts");
       frame.style.cssText = "width:100%;height:62vh;border:none;border-radius:8px;background:#fff";
       body.appendChild(frame);
-      const cap2 = document.createElement("div");
-      cap2.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
-      cap2.textContent = path;
-      body.appendChild(cap2);
-      win.style.display = "flex";
-      return true;
+    } else {
+      const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(path));
+      if (!r.ok) return false;
+      const blob = await r.blob();
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(blob);
+      img.style.cssText = "max-width:100%;height:auto;border-radius:8px";
+      img.alt = path;
+      body.appendChild(img);
     }
-    const blob = await r.blob();
-    const img = document.createElement("img");
-    img.src = URL.createObjectURL(blob);
-    img.style.cssText = "max-width:100%;height:auto;border-radius:8px";
-    img.alt = path;
-    body.appendChild(img);
     const cap = document.createElement("div");
     cap.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
     cap.textContent = path;
     body.appendChild(cap);
     win.style.display = "flex";
+    const thumb = $("#board-thumb"); if (thumb) thumb.style.display = "none";
+    document.body.classList.add("board-open");
     return true;
   } catch { return false; }
 };
@@ -109,7 +110,7 @@ window.runTerminal = async function(cmd) {
               cmd.match(/savefig\(\s*["'](\/workspace\/[\w./-]+\.(?:png|jpg|jpeg|gif|svg|webp))["']/i);
     if (m && !/error|traceback/i.test(entry.out)) imgPaths.push(m[1] || m[0]);
   }
-  entry.out = String(entry.out).replace(/\[\[(?:PLOT|IMAGE):[^\]]+\]\]/g, "（成果已顯示在繪圖結果視窗）");
+  entry.out = String(entry.out).replace(/\[\[(?:PLOT|IMAGE):[^\]]+\]\]/g, "（成果已顯示在板書裡）");
   renderTerminal();
   for (const p of [...new Set(imgPaths)]) await window.showPlot(p);
   return entry.out;
