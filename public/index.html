@@ -1829,7 +1829,7 @@ function stopLive(closeWs = true) {
 }
 let storyRec = null;
 $("#live-call").onclick = () => {
-  if (current.id === "story-group") {
+  if (current.id === "story-group" || (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini")) {
     if (storyRec) { window.storyStopped = true; storyRec.onresult = null; storyRec.onend = null; try{storyRec.abort();}catch{} try{storyRec.stop();}catch{} storyRec = null; try{stopLive();}catch{} const b=$("#live-call"); b.textContent="📞"; b.classList.remove("on"); setStatus("📞 已掛斷"); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setStatus("此瀏覽器不支援語音辨識，請打字"); return; }
