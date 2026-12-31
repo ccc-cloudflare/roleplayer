@@ -507,4 +507,4 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 try{$("#params-save").onclick=()=>{localStorage.setItem("roleplayer-group-rounds",$("#group-rounds").value);$("#params-dialog").close();};}catch{}
 
-try{$("#pause-btn").onclick=()=>{window.storyStopped=true;window.recPaused=true;if(typeof ttsCtx!=="undefined"&&ttsCtx)ttsCtx.suspend();if(typeof stopLive==="function")try{stopLive()}catch{};setStatus("已暫停");};}catch{}
+try{$("#pause-btn").onclick=()=>{if(window.paused){window.paused=false;window.storyStopped=false;window.recPaused=false;if(typeof ttsCtx!=="undefined"&&ttsCtx)ttsCtx.resume();$("#pause-btn").textContent="⏸️";setStatus("");}else{window.paused=true;window.storyStopped=true;window.recPaused=true;if(typeof ttsCtx!=="undefined"&&ttsCtx)ttsCtx.suspend();$("#pause-btn").textContent="▶️";setStatus("已暫停");}};}catch{}
