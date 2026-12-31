@@ -615,6 +615,13 @@ function addMsg(cls, text, scroll = true) {
       const d = document.createElement("div"); d.className = "msg ai"; d.style.background = STORY_COLORS[m[1].trim()];
       renderMarkdown(d, text); chatEl.appendChild(d); if (scroll) chatEl.scrollTop = chatEl.scrollHeight; return d;
     }
+    const m2 = text.match(/^([^：:]{1,8})[：:]/);
+    if (m2 && STORY_COLORS[m2[1].trim()] && m2[1].trim() !== "旁白") {
+      const d = document.createElement("div"); d.className = "msg ai"; d.style.background = STORY_COLORS[m2[1].trim()]; d.style.cursor = "pointer"; d.title = "點我單聊" + m2[1].trim();
+      renderMarkdown(d, text); chatEl.appendChild(d);
+      d.onclick = () => { const c = characters.find(x => x.name === m2[1].trim()); if (c) switchCharacter(c.id); };
+      if (scroll) chatEl.scrollTop = chatEl.scrollHeight; return d;
+    }
   }
   if (current && current.id === "interpreter" && (cls === "ai" || cls === "user" || cls === "me")) cls = /[\u4e00-\u9fff]/.test(text) ? "ai" : "me";
   if (cls === "ai" && text.includes("write_board")) {
