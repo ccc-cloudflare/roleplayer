@@ -295,6 +295,7 @@ const FUNCTIONS = [
   ["sc-writing", "writing-teacher", "✍️", "學寫作", "構思結構逐句修改"],
   ["sc-debate", "debate-coach", "⚖️", "學辯論", "對方辯手陪你攻防"],
   ["sc-ai", "ai-teacher", "🤖", "學 AI", "學 AI 原理與應用"],
+  ["sc-computer", "computer-expert", "🖥️", "電腦專家", "用終端機和板書幫你"],
 ];
 function setMode(fn) {
   document.body.dataset.mode = fn ? "fn" : "roleplay";
