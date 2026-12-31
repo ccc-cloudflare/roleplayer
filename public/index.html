@@ -75,6 +75,7 @@ dialog{max-height:90dvh;overflow:auto}dialog .dlg-head{position:sticky;top:-20px
 
 <div style="display:flex;gap:12px;align-items:flex-start"><select id="category" aria-label="選擇類別"></select><select id="character" aria-label="選擇角色"></select><span id="sel-hint" style="color:#4a6a98">請選劇本和 角色，然後按開始對話。</span></div><div style="text-align:left"><div id="landing-scenarios"></div><div id="landing-characters" style="display:none"></div></div><button id="go-scenarios" style="display:none" style="padding:14px;border-radius:999px;font-size:16px">🎬 場景</button>
 </div></div>
+<div id="story-list" style="display:none;overflow-y:auto;flex:1;padding:20px"><h2>虛擬故事劇本</h2><div id="story-cards" style="display:flex;flex-wrap:wrap;gap:14px"></div></div>
 <div id="story-hero-bar" style="display:none;padding:6px 14px;background:#eef2f8;font-size:14px">劇本：<select id="story-select"><option value="castle">中世紀莊園城堡</option><option value="tang">唐朝長安酒樓</option><option value="edo">幕府晚期江戶茶屋</option><option value="pirate">大航海時代海盜船</option></select> 我扮演：<select id="story-hero"><option>莊園主人</option><option>女主人</option><option>女僕</option><option>管家</option><option>女廚工</option><option>騎士</option><option>園丁</option><option>大小姐</option></select> 私聊對象：<select id="story-solo"><option value="">群聊（全部人）</option><option value="story-lord">莊園主人</option><option value="story-lady">女主人</option><option value="story-maid">女僕</option><option value="story-butler">管家</option><option value="story-cook">女廚工</option><option value="story-knight">騎士</option><option value="story-gardener">園丁</option><option value="story-daughter">大小姐</option></select> <button id="story-attrs-btn" type="button">✏️ 角色屬性</button> <button id="story-log-btn" type="button">log</button></div>
 <div id="chat" style="display:none"></div>
 <div id="board-win" style="display:none;position:fixed;right:12px;top:64px;width:min(420px,92vw);height:45vh;min-width:200px;min-height:140px;max-width:96vw;max-height:85vh;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column">
@@ -878,12 +879,19 @@ function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero
    <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${t(desc)}</span></button>`).join("");
 document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
   const [sc, hero] = FUNCTIONS[+b.dataset.i];
+  if (sc === "story") { showStoryList(); return; }
   if (!hero) { setMode(false); showPage("landing"); return; }
   setMode(true);
   localStorage.setItem("roleplayer-scenario", sc === "story" ? "sc-story-castle" : sc);
   switchCharacter(hero);
 });}
 renderHomeCards();
+function showStoryList(){
+  const stories=[["castle","🏰","中世紀莊園城堡","主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐"],["tang","🍶","唐朝長安酒樓","掌櫃、歌女、俠客、書生、捕快、店小二"],["edo","🍵","幕府晚期江戶茶屋","老闆娘、武士、町娘、浪人、商人"],["pirate","🏴‍☠️","大航海時代海盜船","船長、大副、航海士、水手、俘虜"]];
+  $("#home").style.display="none"; $("#landing").style.display="none"; $("#chat").style.display="none"; $("#story-list").style.display="";
+  $("#story-cards").innerHTML=stories.map(([id,emoji,name,desc])=>`<button class="story-card" data-id="${id}" style="width:200px;height:150px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px"><span style="font-size:36px">${emoji}</span><span style="font-size:18px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${desc}</span></button>`).join("");
+  document.querySelectorAll(".story-card").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-story-id",b.dataset.id);localStorage.removeItem("roleplayer-story-hero");$("#story-list").style.display="none";setMode(true);localStorage.setItem("roleplayer-scenario","sc-story-castle");switchCharacter("story-group");});
+}
 
 $("#menu").onchange=e=>{const v=e.target.value;e.target.value="";if(v==="memory"){try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]");showBoard("長期記憶",m.length?m.map(x=>"- "+x).join("\n"):"（還沒有長期記憶）");}catch{showBoard("長期記憶","（還沒有長期記憶）");}return;}const map={settings:"#settings",edit:"#edit",voice:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
 
