@@ -1129,7 +1129,7 @@ async function sendText() {
   } catch (e) { setStatus("送出失敗：" + e.message); }
   sending = false;
 }
-$("#send").onclick = sendText;
+$("#send").onclick = () => { sending = false; console.log("[story] send click"); sendText(); };
 
 // 📊 角色屬性：好感度/元氣值/情緒值
 function getAttrs(id) {
