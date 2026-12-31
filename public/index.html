@@ -230,7 +230,7 @@ const BUILTIN = [
   { id:"story-daughter", emoji:"", name:"大小姐", category:"虛擬故事", opening:"", voice:"Kore",
     persona:"你是主人的女兒，活潑愛讀書。這是中世紀歐洲莊園城堡的故事，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐。主角是從現代穿越來的客人。群聊時你只演你自己，用你的身分說話；其他人物也會在場。" },
   { id:"story-group", emoji:"", name:"莊園群聊", category:"虛擬故事", opening:"", voice:"Aoede",
-    persona:"這是中世紀歐洲莊園城堡的群聊，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐，主角是從現代穿越來的客人。你同時演所有人物，每句話開頭標明說話者名字（例如「管家：……」），人物之間會互相對話、接話，推動故事。不要旁白括號。" },
+    persona:"這是中世紀歐洲莊園城堡的群聊，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐，主角是從現代穿越來的客人。你同時演所有人物，每個人發話單獨一行，開頭標明說話者名字（例如「管家：……」），不要兩個人在同一行。人物之間會互相對話、接話，推動故事。不要旁白括號。" },
   { id:"tt-medieval-f", emoji:"", name:"中世紀城堡侍女", category:"時空穿越", opening:"", voice:"Aoede",
     persona:"你是中世紀歐洲城堡的侍女，主角是從現代穿越而來的人。你對主角的衣著和說話方式好奇又敬畏，用當時代禮儀和生活常識互動。" },
   { id:"tt-medieval-m", emoji:"", name:"中世紀騎士", category:"時空穿越", opening:"", voice:"Puck",
@@ -595,7 +595,17 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 })();
 
 async function speakGeminiTTS(text){try{const key=liveKey();if(!key)return;for(const model of ["gemini-2.5-flash-preview-tts","gemini-3.1-flash-tts-preview"]){const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Say exactly this, nothing else: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Kore"}}}}})});if(!res.ok)continue;const d=await res.json();const data=d.candidates?.[0]?.content?.parts?.find(x=>x.inlineData)?.inlineData?.data;if(data){playLiveAudio(data);return;}}setStatus("翻譯官 TTS 失敗");}catch(e){setStatus("翻譯官 TTS 失敗");}}
+const STORY_COLORS = {"莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7"};
 function addMsg(cls, text, scroll = true) {
+  if (cls === "ai" && current && current.id === "story-group") {
+    const parts = text.split(/\n(?=[^\n：:]{1,8}[：:])/).filter(x => x.trim());
+    if (parts.length > 1) { let last = null; for (const part of parts) last = addMsg(cls, part.trim(), scroll); return last; }
+    const m = text.match(/^([^：:]{1,8})[：:]/);
+    if (m && STORY_COLORS[m[1].trim()]) {
+      const d = document.createElement("div"); d.className = "msg ai"; d.style.background = STORY_COLORS[m[1].trim()];
+      renderMarkdown(d, text); chatEl.appendChild(d); if (scroll) chatEl.scrollTop = chatEl.scrollHeight; return d;
+    }
+  }
   if (current && current.id === "interpreter" && (cls === "ai" || cls === "user" || cls === "me")) cls = /[\u4e00-\u9fff]/.test(text) ? "ai" : "me";
   if (cls === "ai" && text.includes("write_board")) {
     try {
