@@ -1050,7 +1050,7 @@ async function sendText() {
       const callAI = async (sys, userText) => {
         if (localStorage.getItem("roleplayer-provider") === "nvidia") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "z-ai/glm-5.3-flash";
-          const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
+          const r = await fetch("/api/nvidia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
           const d = await r.json(); return (d.choices?.[0]?.message?.content || "").trim();
         }
         let r;
