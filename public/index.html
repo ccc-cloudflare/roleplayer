@@ -891,6 +891,7 @@ document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
   switchCharacter(hero);
 });}
 renderHomeCards();
+try{const _mb=$("#story-mute-btn");_mb.textContent=localStorage.getItem("roleplayer-story-mute")==="1"?"🔇":"🔊";_mb.onclick=()=>{const m=localStorage.getItem("roleplayer-story-mute")==="1";localStorage.setItem("roleplayer-story-mute",m?"0":"1");_mb.textContent=m?"🔊":"🔇";};}catch{}
 try{$("#live-voice").addEventListener("change",e=>speakGeminiTTS("你好，我是這個聲音。",e.target.value));}catch{}
 function showStoryList(){
   const stories=[["castle","🏰","中世紀莊園城堡","主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐"],["tang","🍶","唐朝長安酒樓","掌櫃、歌女、俠客、書生、捕快、店小二"],["edo","🍵","幕府晚期江戶茶屋","老闆娘、武士、町娘、浪人、商人"],["pirate","🏴‍☠️","大航海時代海盜船","船長、大副、航海士、水手、俘虜、女海盜、女廚師"]];
