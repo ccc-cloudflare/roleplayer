@@ -1463,6 +1463,7 @@ async function startLive() {
       chatEl.scrollTop = chatEl.scrollHeight;
     }
     if (sc.outputTranscription?.text) {
+      if (current.id === "story-group") { try { const l = JSON.parse(localStorage.getItem("roleplayer-story-log") || "[]"); l.push(new Date().toISOString() + " call out: " + sc.outputTranscription.text); localStorage.setItem("roleplayer-story-log", JSON.stringify(l.slice(-200))); } catch {} }
       live.outText += sc.outputTranscription.text;
       if (!live.outBubble) { live.outBubble = addMsg("ai", ""); if (current.id === "story-group") live.outBubble.style.display = "none"; }
       if (current.id === "story-group") { const wm = live.outText.match(/who="?([^" >]+)/); if (wm) { live.outBubble.style.display = ""; live.outBubble.textContent = wm[1] + " 講話中…"; } }
