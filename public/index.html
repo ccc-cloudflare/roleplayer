@@ -231,7 +231,7 @@ const BUILTIN = [
   { id:"story-daughter", emoji:"", name:"大小姐", category:"虛擬故事", opening:"", voice:"Kore",
     persona:"你是主人的女兒，活潑愛讀書。這是中世紀歐洲莊園城堡的故事，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐。主角是從現代穿越來的客人。群聊時你只演你自己，用你的身分說話；其他人物也會在場。" },
   { id:"story-group", emoji:"", name:"莊園群聊", category:"虛擬故事", opening:"", voice:"Aoede",
-    persona:"這是中世紀歐洲莊園城堡的群聊，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐，主角是從現代穿越來的客人。你同時演所有人物，每個人發話單獨一行，開頭標明說話者名字（例如「管家：……」），不要兩個人在同一行。人物之間會互相對話、接話，推動故事。場景描述用「旁白：……」單獨一行，不要用括號旁白。男生人物用低沉男聲、女生人物用柔和女聲，換人時明顯改變音高和語氣。" },
+    persona:"這是中世紀歐洲莊園城堡的群聊，人物有莊園主人、女主人、女僕、管家、女廚工、騎士、園丁、大小姐，主角是從現代穿越來的客人。你同時演所有人物，每個人發話單獨一行，開頭標明說話者名字（例如「管家：……」），不要兩個人在同一行。人物之間會互相對話、接話，推動故事。場景描述直接寫一行，不要加「旁白：」前綴，也不要用括號；人物對話才加名字前綴。男生人物用低沉男聲、女生人物用柔和女聲，換人時明顯改變音高和語氣。" },
   { id:"tt-medieval-f", emoji:"", name:"中世紀城堡侍女", category:"時空穿越", opening:"", voice:"Aoede",
     persona:"你是中世紀歐洲城堡的侍女，主角是從現代穿越而來的人。你對主角的衣著和說話方式好奇又敬畏，用當時代禮儀和生活常識互動。" },
   { id:"tt-medieval-m", emoji:"", name:"中世紀騎士", category:"時空穿越", opening:"", voice:"Puck",
@@ -601,6 +601,7 @@ function addMsg(cls, text, scroll = true) {
   if (cls === "ai" && current && current.id === "story-group") {
     const parts = text.split(/\n(?=[^\n：:]{1,8}[：:])/).filter(x => x.trim());
     if (parts.length > 1) { let last = null; for (const part of parts) last = addMsg(cls, part.trim(), scroll); return last; }
+    if (!/^[^：:]{1,8}[：:]/.test(text)) { const d = document.createElement("div"); d.className = "msg ai"; d.style.background = "#eeeeee"; d.style.fontStyle = "italic"; d.style.color = "#555"; renderMarkdown(d, text); chatEl.appendChild(d); if (scroll) chatEl.scrollTop = chatEl.scrollHeight; return d; }
     const m = text.match(/^([^：:]{1,8})[：:]/);
     if (m && STORY_COLORS[m[1].trim()]) {
       const d = document.createElement("div"); d.className = "msg ai"; d.style.background = STORY_COLORS[m[1].trim()];
