@@ -1064,7 +1064,9 @@
   "園丁": "园丁",
   "大小姐": "大小姐",
   "莊園群聊": "庄园群聊",
-  "中世紀莊園城堡": "中世纪庄园城堡"
+  "中世紀莊園城堡": "中世纪庄园城堡",
+  "我扮演：": "我扮演：",
+  "穿越客人": "穿越客人"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1627,7 +1629,9 @@
   "園丁": "Gardener",
   "大小姐": "Young Lady",
   "莊園群聊": "Manor Group Chat",
-  "中世紀莊園城堡": "Medieval Manor Castle"
+  "中世紀莊園城堡": "Medieval Manor Castle",
+  "我扮演：": "I play: ",
+  "穿越客人": "Time-travel guest"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2190,6 +2194,8 @@
   "園丁": "Jardinier",
   "大小姐": "Jeune dame",
   "莊園群聊": "Discussion du manoir",
-  "中世紀莊園城堡": "Château médiéval"
+  "中世紀莊園城堡": "Château médiéval",
+  "我扮演：": "Je joue : ",
+  "穿越客人": "Invité voyageur temporel"
  }
 }
