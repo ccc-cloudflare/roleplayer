@@ -51,18 +51,23 @@ window.ensureTermWin = function() {
   return win;
 };
 function renderTerminal() {
+  // 只把指令和結果印進終端機，不自動打開視窗；開不開由使用者決定
   const win = window.ensureTermWin();
   const body = win.querySelector("#term-body");
   body.textContent = termEntries.map(e => "$ " + e.cmd + "\n" + String(e.out == null ? "" : e.out)).join("\n");
-  win.style.display = "flex";
   body.scrollTop = body.scrollHeight;
+  const thumb = $("#term-thumb");
+  if (thumb && win.style.display !== "flex") thumb.style.background = "#c05621";
 }
 window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
 $("#term-thumb").onclick = () => {
   const win = window.ensureTermWin();
+  const thumb = $("#term-thumb"); if (thumb) thumb.style.background = "transparent";
   if (win.style.display === "flex") { win.style.display = "none"; return; }
-  if (termEntries.length) renderTerminal();
-  else { win.querySelector("#term-body").textContent = "（尚無指令，跟電腦專家說「打開終端機」）"; win.style.display = "flex"; }
+  if (!termEntries.length) win.querySelector("#term-body").textContent = "（尚無指令，跟電腦專家說「打開終端機」）";
+  else renderTerminal();
+  win.style.display = "flex";
+  const body = win.querySelector("#term-body"); body.scrollTop = body.scrollHeight;
 };
 window.showPlot = async function(path) {
   // 繪圖結果呈現在板書視窗（終端機是終端機，板書是板書，不另做繪圖工具）
