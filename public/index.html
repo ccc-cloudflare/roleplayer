@@ -1462,6 +1462,7 @@ async function startLive() {
     if (sc.outputTranscription?.text) {
       live.outText += sc.outputTranscription.text;
       if (!live.outBubble) { live.outBubble = addMsg("ai", ""); if (current.id === "story-group") live.outBubble.style.display = "none"; }
+      if (current.id === "story-group") { const wm = live.outText.match(/who="?([^" >]+)/); if (wm) { live.outBubble.style.display = ""; live.outBubble.textContent = wm[1] + " 講話中…"; } }
       if (current.id === "interpreter" && live.outText.includes("<")) {
         const hm = live.outText.match(/<heard>([\s\S]*?)(?:<\/heard>|$)/), tm = live.outText.match(/<translation>([\s\S]*?)(?:<\/translation>|$)/);
         if (!live.heardBubble) live.heardBubble = addMsg("ai", "");
