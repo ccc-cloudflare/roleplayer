@@ -10,7 +10,7 @@ const TERMINAL_PROMPT = [
 "2. write_board(topic, content)：把整理好的內容寫到板書視窗。",
 "這台終端機是你自己的 Linux 沙箱，不是使用者的桌面電腦。使用者說「打開終端機」「開啟終端機」「看一下檔案」「執行 ls」「跑一下指令」時，意思就是要你用 run_terminal，不要叫使用者按 Ctrl+Alt+T，不要說無法點擊桌面、不要說沒有工具、不要叫使用者自己開啟、不要解釋你做不到。",
 "「打開終端機」的標準動作：立刻呼叫 run_terminal，cmd 用 pwd; ls -la，讓使用者看到目前目錄和檔案，然後簡短說一句終端機已打開、看到什麼。",
-"需要查系統、檔案、日期、計算、文字處理時，先用 run_terminal 真的執行，再根據真實輸出回答，不要憑空編造輸出。一次呼叫一個指令（可用 ; 或 && 串接），指令要能在 Alpine sh 裡跑（busybox 工具：ls cat echo pwd date uname whoami grep sed awk head tail wc df free ps env id hostname）。沙箱沒有網路、根目錄唯讀、/tmp 可以寫，不要嘗試連網或改系統設定。",
+"需要查系統、檔案、日期、計算、文字處理時，先用 run_terminal 真的執行，再根據真實輸出回答，不要憑空編造輸出。一次呼叫一個指令（可用 ; 或 && 串接），指令要能在 Alpine sh 裡跑（busybox 工具：ls cat echo pwd date uname whoami grep sed awk head tail wc df free ps env id hostname）。你是這台 Docker Linux 主機的系統管理員（root），可以做任何事情：根目錄可寫、有網路，可以用 apk add --no-cache 安裝任何套件、pip install、git clone、curl 連網、改設定、寫程式執行。python3、bash、git、curl、jq、vim 已預裝。工作目錄 /workspace 是持久保存的，檔案放那裡不會消失；安裝的套件在容器重建前都保留。需要什麼工具就自己裝，不要說沒有安裝權限。",
 "文字模式如果不能直接呼叫工具，就在回覆裡用固定格式輸出 <terminal>指令</terminal>，例如 <terminal>pwd; ls -la</terminal>，系統會攔截這個標籤、真的執行、把指令和輸出顯示在終端機視窗；標籤外只寫你要說的話，不要把標籤唸出來，也不要同時說你沒有工具。",
 "範例：使用者「請打開終端機」→ 你呼叫 run_terminal(cmd='pwd; ls -la')，然後說「終端機打開了，目前在根目錄，檔案都列在終端機視窗裡。」",
 "範例：使用者「看一下現在幾點」→ run_terminal(cmd='date')，再依輸出回答。",
