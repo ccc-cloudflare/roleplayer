@@ -12,7 +12,7 @@ async function sendText() {
   const key = liveKey();
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
-  if (current.id !== "story-group" && /板書|版書/.test(text)) { showBoard("板書", text); }
+  window.wantBoard = /板書|版書/.test(text);
   if (current.id === "story-group") {
     try {
       const storyId = localStorage.getItem("roleplayer-story-id") || "castle";
@@ -83,7 +83,7 @@ async function sendText() {
       if (!r.ok) throw new Error(prov + " HTTP " + r.status);
       const reply = (d.choices?.[0]?.message?.content || "").trim();
       if (!reply) throw new Error("模型沒有回覆");
-      addMsg("ai", reply); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
+      addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;
     }
