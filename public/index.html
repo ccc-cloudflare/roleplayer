@@ -961,8 +961,10 @@ async function sendText() {
       };
       for (let round = 0; round < 4; round++) { if (window.storyStopped) break;
         const transcript = history.slice(-20).map(m => m.content).join("\n");
-        const pick = await callAI(`你是故事控制者。場景：${({castle:"中世紀莊園城堡大廳晚餐",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[storyId]}。人物：${cast.map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，只回名字。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。第一輪一定要挑一個人回應主角，不要回停；之後如果該停下來等主角回應，只回「停」。`, transcript);
-        const name = pick.replace(/[^\u4e00-\u9fff]/g, "");
+        const pick = await callAI(`你是故事控制者。場景：${({castle:"中世紀莊園城堡大廳晚餐",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[storyId]}。人物：${cast.map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，並寫他的台詞，格式「名字：台詞」，只回一行。他就是本人，這是真的，不是演戲。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。第一輪一定要挑一個人回應主角，不要回停；之後如果該停下來等主角回應，只回「停」。`, transcript);
+        const pm = pick.match(/^([^：:]{1,8})[：:]([\s\S]*)$/);
+        const name = pm ? pm[1].trim() : pick.replace(/[^\u4e00-\u9fff]/g, "");
+        const mergedLine = pm ? pm[2].trim() : "";
         storyLog("director pick=" + pick + " name=" + name);
         if ((!name || name === "停") && round > 0) break; if (!name || name === "停") continue;
         if (name === "旁白") {
@@ -976,7 +978,7 @@ async function sendText() {
         const typingBubble = addMsg("ai", actor.name + "：…");
         const memKey = "roleplayer-story-memory-" + actor.id;
         let mem = []; try { mem = JSON.parse(localStorage.getItem(memKey) || "[]"); } catch {}
-        const line = await callAI(actor.persona + ` 主角扮演「${hero}」。你就是${actor.name}本人，這是真的，不是演戲、不是劇本，不要說自己在演戲或入戲。只說一句台詞，不要加名字前綴，不要旁白括號。你自己的記憶（你講過的話和你知道的事）：${mem.slice(-20).join("；") || "無"}。別人私下說的你不知道。`, transcript);
+        const line = mergedLine;
         if (line) { mem.push(line); localStorage.setItem(memKey, JSON.stringify(mem.slice(-50))); }
         typingBubble.remove();
         storyLog(actor.name + " line=" + line);
