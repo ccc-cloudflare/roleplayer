@@ -598,7 +598,7 @@ window.restoreHistories = async function() {
     const all = JSON.parse(d.out || "{}");
     for (const [k, v] of Object.entries(all)) {
       const local = localStorage.getItem(k);
-      if (!local || (v && v.length > local.length)) localStorage.setItem(k, v);
+      if (!local || k.startsWith("roleplayer-avatar-") || k.startsWith("roleplayer-attrs-") || (v && v.length > local.length)) localStorage.setItem(k, v);
     }
   } catch {}
 };
@@ -636,7 +636,7 @@ async function authAction(kind) {
     location.reload();
   };
 })();
-setTimeout(async () => { if (window.authToken && window.authToken()) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); if (d.username) localStorage.setItem("roleplay-user", d.username); window.applyAccountSettings && window.applyAccountSettings(d.settings); await window.restoreHistories(); if (typeof loadHistory === "function") loadHistory(); } } catch {} } }, 800);
+setTimeout(async () => { if (window.authToken && window.authToken()) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); if (d.username) localStorage.setItem("roleplay-user", d.username); window.applyAccountSettings && window.applyAccountSettings(d.settings); await window.restoreHistories(); if (typeof loadHistory === "function") loadHistory(); if (typeof updateAvatar === "function") updateAvatar(); } } catch {} } }, 800);
 window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶", "頂級用戶", "管理員"];
 window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
 window.openAuth = async function() {
