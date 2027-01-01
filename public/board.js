@@ -584,7 +584,13 @@ window.uploadToInbox = async function(file) {
     if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
     setStatus("📦 已傳到傳送盒：" + d.path);
     window.debugLog && window.debugLog("input", "傳送盒上傳", d.path + "（" + Math.round(file.size / 1024) + " KB）");
-    try { addMsg("me", "📦 已把「" + file.name + "」傳到傳送盒（" + d.path + "）"); } catch {}
+    try {
+      const note = "📦 已把「" + file.name + "」傳到傳送盒（" + d.path + "）";
+      addMsg("me", note);
+      if (typeof history !== "undefined") { history.push({ role: "user", content: note }); saveHistory(); }
+      if (typeof live !== "undefined" && live && live.ws.readyState === 1)
+        live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角剛把檔案「" + file.name + "」傳到傳送盒 " + d.path + "，你可以用終端機取用）" } }));
+    } catch {}
     window.refreshInbox();
   } catch (e) { setStatus("傳送失敗：" + e.message); }
 };
