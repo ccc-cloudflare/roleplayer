@@ -608,7 +608,7 @@ window.openAuth = async function() {
   const u = window.authUser();
   if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.__usage = d.usage; window.__limits = d.limits; } } catch {} }
   const lv = window.userLevel();
-  $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + (window.__usage?.model || 0) + "/" + window.__limits.model + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：基本聊天可用，終端機/傳送盒需要中級以上";
+  $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + Math.round((window.__usage?.model || 0) / 1000) + "K/" + Math.round(window.__limits.model / 1000) + "K tokens" + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：基本聊天可用，終端機/傳送盒需要中級以上";
   $("#auth-logout").style.display = u ? "" : "none";
   $("#admin-panel").style.display = lv >= 4 ? "" : "none";
   if (lv >= 4) window.loadAdminUsers();
@@ -640,13 +640,13 @@ window.loadAdminUsers = async function() {
     [2, 3].forEach(lv => {
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:6px;align-items:center;margin:6px 0";
-      row.innerHTML = "<span style='flex:1'>" + window.LEVEL_NAMES[lv] + "</span>模型 <input type='number' style='width:70px' id='limit-model-" + lv + "' value='" + (limits[lv]?.model ?? 0) + "'> 終端機 <input type='number' style='width:70px' id='limit-term-" + lv + "' value='" + (limits[lv]?.terminal ?? 0) + "'>";
+      row.innerHTML = "<span style='flex:1'>" + window.LEVEL_NAMES[lv] + "</span>模型K <input type='number' style='width:70px' id='limit-model-" + lv + "' value='" + Math.round((limits[lv]?.model ?? 0) / 1000) + "'> 終端機 <input type='number' style='width:70px' id='limit-term-" + lv + "' value='" + (limits[lv]?.terminal ?? 0) + "'>";
       lb.appendChild(row);
     });
     const save = document.createElement("button"); save.textContent = "儲存上限";
     save.onclick = async () => {
       const out = {};
-      [2, 3].forEach(lv => out[lv] = { model: parseInt(document.querySelector("#limit-model-" + lv).value || "0"), terminal: parseInt(document.querySelector("#limit-term-" + lv).value || "0") });
+      [2, 3].forEach(lv => out[lv] = { model: parseInt(document.querySelector("#limit-model-" + lv).value || "0") * 1000, terminal: parseInt(document.querySelector("#limit-term-" + lv).value || "0") });
       await fetch("/api/auth/admin/set-limits", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ limits: out }) });
       setStatus("已儲存使用量上限");
     };
