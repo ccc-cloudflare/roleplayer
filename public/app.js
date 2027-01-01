@@ -191,7 +191,7 @@ function switchCharacter(id) {window.stopChatWork && window.stopChatWork();if(ty
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); loadHistory(); window.loadBoardHistFor && window.loadBoardHistFor(current.id); window.loadDebugFor && window.loadDebugFor(); window.loadTermFor && window.loadTermFor(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
+  renderCharacters(); loadHistory(); window.loadBoardHistFor && window.loadBoardHistFor(current.id); window.loadDebugFor && window.loadDebugFor(); window.loadTermFor && window.loadTermFor(); if (typeof stopVisionTracks === "function") try { stopVisionTracks(); } catch {} const _vp = document.querySelector("#vision-preview"); if (_vp) _vp.style.display = "none"; if (document.querySelector("#inbox-win")?.style.display === "flex") window.refreshInbox && window.refreshInbox(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
 }
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);{const own=SCENARIOS.find(x=>x.hero===current.id);if(own)localStorage.setItem("roleplayer-scenario",own.id);else localStorage.removeItem("roleplayer-scenario");}renderLandingScenarios();}};
 $("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };
