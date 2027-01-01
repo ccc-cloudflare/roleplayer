@@ -1,4 +1,6 @@
 async function sendText() {
+  const myGen = ++window.chatGen; window.storyStopped = false;
+  const stale = () => myGen !== window.chatGen;
   const input = $("#text");
   const text = input.value.trim();
   if (!text || sending) return;
@@ -56,7 +58,7 @@ async function sendText() {
         const svg = await callAI("用 SVG 畫圖，只回 svg 標籤，viewBox 0 0 600 500，直引號，字體至少14px，不要註解。", text);
         if (svg.includes("<svg")) showBoard("板書", "```svg\n" + svg + "\n```");
       }
-      for (let round = 0; round < (parseInt(localStorage.getItem("roleplayer-group-rounds")||"2")); round++) {
+      for (let round = 0; round < (parseInt(localStorage.getItem("roleplayer-group-rounds")||"2")); round++) { if (stale()) { sending = false; return; }
         const transcript = history.slice(-10).map(m => m.content).join("\n");
         const pick = await callAI(`你是故事控制者。場景：${({castle:"中世紀莊園城堡大廳晚餐",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[storyId]}。人物：${cast.filter(c => c.name !== hero).map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，並寫他的台詞，格式「名字：台詞」，只回一行。他就是本人，這是真的，不是演戲。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。已死亡或離開的人物不要再叫他發話，也不要替他寫台詞。第一輪一定要挑一個人回應主角，不要回停；之後如果該停下來等主角回應，只回「停」。`, transcript);
         const pm = pick.match(/^([^：:]{1,8})[：:]([\s\S]*)$/);
@@ -165,7 +167,7 @@ async function sendText() {
       const convo = msgs.slice();
       const seenCalls = {};
       const toolStart = Date.now();
-      for (let round = 0; round < 12 && msg0.tool_calls?.length; round++) {
+      for (let round = 0; round < 12 && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; return; }
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         const sig = JSON.stringify(calls.map(x => [x.name, x.args]));
         seenCalls[sig] = (seenCalls[sig] || 0) + 1;
@@ -186,6 +188,7 @@ async function sendText() {
         reply = (msg0.content || "").trim() || reply;
         window.debugLog("output", "模型原始回覆（工具後）" + prov + " / " + tm, msg0);
       }
+      if (stale()) { sending = false; return; }
       if (msg0.tool_calls?.length) {
         // 到輪數上限也不能丟掉最後的工具呼叫，執行完再回覆
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
@@ -195,6 +198,7 @@ async function sendText() {
       if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);
       if (streamBubble) { streamBubble.remove(); streamBubble = null; }
+      if (stale()) { sending = false; return; }
       addMsg("ai", reply); if(window.wantBoard && !(window.plotShownAt && Date.now() - window.plotShownAt < 120000)){showBoard("板書", reply);} window.wantBoard=false; window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;

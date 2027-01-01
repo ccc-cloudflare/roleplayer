@@ -175,7 +175,7 @@ function renderCharacters() {
 }
 let applyingHash=false;
 function setHashState(page){if(applyingHash)return;const h="#"+page+"/"+current.id+"/"+(localStorage.getItem("roleplayer-scenario")||"");if(location.hash!==h)location.hash=h.slice(1);}
-function switchCharacter(id) {if(typeof stopLive==="function")try{stopLive()}catch{};
+function switchCharacter(id) {window.stopChatWork && window.stopChatWork();if(typeof stopLive==="function")try{stopLive()}catch{};
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);

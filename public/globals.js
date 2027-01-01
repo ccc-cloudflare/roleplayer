@@ -30,3 +30,11 @@ window.authToken = () => localStorage.getItem("roleplay-token") || "";
 window.authUser = () => localStorage.getItem("roleplay-user") || "";
 window.authHeaders = () => window.authToken() ? { authorization: "Bearer " + window.authToken() } : {};
 window.fileUrl = (p) => "/api/terminal-file?path=" + encodeURIComponent(p) + "&token=" + encodeURIComponent(window.authToken());
+
+window.chatGen = 0;
+window.stopChatWork = function() {
+  window.chatGen++;
+  window.storyStopped = true; window.recPaused = true;
+  try { if (typeof ttsCtx !== "undefined" && ttsCtx) { ttsCtx.close(); } } catch {}
+  try { window.sending = false; } catch {}
+};
