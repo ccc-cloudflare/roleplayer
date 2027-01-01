@@ -85,10 +85,13 @@ async function sendText() {
       tools.push({ type: "function", function: { name: "write_board", description: "把整理好的文字、公式、表格、SVG 圖顯示在使用者的板書視窗。使用者要板書/版書/畫上去時必須呼叫，不要只用文字說你會寫。", parameters: { type: "object", properties: { topic: { type: "string", description: "板書主題" }, content: { type: "string", description: "板書內容，Markdown，圖表用 SVG" } }, required: ["topic", "content"] } } });
       window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史+tools）", { messages: msgs, tools });
       const callModel = async (messages, withTools) => {
+        const t0 = Date.now();
         const body = { model: tm, messages };
         if (withTools) { body.tools = tools; body.tool_choice = "auto"; }
         const rr = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) });
-        return { r: rr, d: await rr.json() };
+        const dd = await rr.json();
+        window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, (Date.now()-t0) + "ms HTTP " + rr.status);
+        return { r: rr, d: dd };
       };
       let { r, d } = await callModel(msgs, true);
       if (!r.ok) { window.debugLog("error", prov + " 不接受 tools，改用標籤模式重送", "HTTP " + r.status + " " + JSON.stringify(d).slice(0, 500)); ({ r, d } = await callModel(msgs, false)); }
