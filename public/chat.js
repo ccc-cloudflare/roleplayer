@@ -236,6 +236,18 @@ async function sendText(preset) { window.recBase = "";
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false;
       window.armContinueTimer && window.armContinueTimer();
+      // 角色直連喚醒：檢查共享通道有沒有新信給其他角色
+      if (window.authToken && window.authToken()) {
+        fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+          body: JSON.stringify({ cmd: "ls -t /workspace/context/shared/agent_channel/ 2>/dev/null | head -5" }) })
+          .then(r => r.json()).then(d => {
+            const files = (d.out || "").trim().split("\n").filter(Boolean);
+            const seen = JSON.parse(localStorage.getItem("roleplayer-channel-seen") || "[]");
+            const fresh = files.filter(f => !seen.includes(f) && !f.startsWith(current.id));
+            if (fresh.length) setStatus("📬 有角色直連訊息：" + fresh.join(", ") + "（切換到該角色查看）");
+            localStorage.setItem("roleplayer-channel-seen", JSON.stringify([...seen, ...files].slice(-50)));
+          }).catch(() => {});
+      }
       if (current.id === "qa-tester" && window.__qaRunning && !/報告寫好了|測試完成|全部測完/.test(reply)) {
         window.__qaRounds = (window.__qaRounds || 0) + 1;
         if (window.__qaRounds <= 8) {
