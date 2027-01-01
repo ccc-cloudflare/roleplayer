@@ -152,6 +152,7 @@ window.runTerminal = async function(cmd) {
     const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd }) });
     const d = await r.json().catch(() => ({}));
     entry.out = (d.out != null && d.out !== "") ? d.out : "（無輸出）";
+    (window.pendingToolNotes = window.pendingToolNotes || []).push("$ " + cmd.slice(0, 300) + "\n" + String(entry.out).slice(0, 500));
     if (!r.ok) entry.out = "終端機錯誤 HTTP " + r.status + "\n" + entry.out;
   } catch (e) { entry.out = "終端機連線錯誤：" + e.message; }
   // 繪圖協定：輸出裡的 [[IMAGE:路徑]] 或 /workspace 下的圖檔路徑，自動呈現在繪圖結果視窗
