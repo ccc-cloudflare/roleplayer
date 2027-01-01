@@ -216,6 +216,7 @@ async function sendText() {
     let reply = s2t((data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim());
     window.debugLog("output", "模型原始回覆 gemini / " + model, reply || JSON.stringify(data));
     if (!reply) throw new Error("模型沒有回覆（可能被安全過濾）");
+    window.pendingShot = null;
     reply = await window.handleTerminalReply(text, reply);
     if (window.wantBoard) { showBoard("板書", reply); window.wantBoard = false; }
     addMsg("ai", reply);
