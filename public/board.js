@@ -790,18 +790,18 @@ setInterval(() => {
     if (win.querySelector(".win-max")) return;
     const head = win.firstElementChild; if (!head) return;
     const btn = document.createElement("button");
-    btn.className = "win-max"; btn.textContent = "⛶"; btn.title = "放大到最大";
+    btn.className = "win-max"; btn.textContent = "⤢"; btn.title = "放大到最大";
     btn.style.cssText = "background:none;border:none;color:inherit;font-size:15px;cursor:pointer;padding:0 4px";
     btn.onclick = () => {
       if (win.dataset.maxed) {
         const p = JSON.parse(win.dataset.prev || "{}");
         win.style.left = p.l || ""; win.style.top = p.t || ""; win.style.width = p.w || ""; win.style.height = p.h || "";
-        delete win.dataset.maxed; btn.textContent = "⛶";
+        delete win.dataset.maxed; btn.textContent = "⤢";
       } else {
         win.dataset.prev = JSON.stringify({ l: win.style.left, t: win.style.top, w: win.style.width, h: win.style.height });
         win.style.left = "4px"; win.style.top = "4px"; win.style.width = "calc(100vw - 8px)"; win.style.height = "calc(100dvh - 8px)";
         win.style.maxWidth = "none"; win.style.maxHeight = "none";
-        win.dataset.maxed = "1"; btn.textContent = "🗗";
+        win.dataset.maxed = "1"; btn.textContent = "⤡";
       }
     };
     const close = head.querySelector("button:last-of-type");
