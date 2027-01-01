@@ -64,7 +64,7 @@ window.godViewPrompt = function() {
           h.slice(-6).map(m => m.role + ": " + String(m.content).slice(0, 200)).join("\n"));
       }
     }
-    const dbg = JSON.parse(localStorage.getItem("roleplayer-debug-log") || "[]");
+    const dbg = JSON.parse(localStorage.getItem("roleplayer-debug-log-" + (typeof current !== "undefined" ? current.id : "")) || "[]");
     if (dbg.length) parts.push("互動 log 最近條目：\n" + dbg.slice(-15).map(e => "[" + e.type + "] " + e.title).join("\n"));
   } catch {}
   try {

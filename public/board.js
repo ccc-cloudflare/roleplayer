@@ -435,7 +435,9 @@ window.handleTerminalReply = async function(userText, reply) {
 
 // ===== 互動資訊觀察視窗：提示詞、輸入、模型原始輸出、工具、錯誤全部記錄 =====
 window.__debugEntries = [];
-try { window.__debugEntries = JSON.parse(localStorage.getItem("roleplayer-debug-log") || "[]"); } catch {}
+window.debugKey = () => "roleplayer-debug-log-" + (typeof current !== "undefined" && current ? current.id : "default");
+window.loadDebugFor = function() { try { window.__debugEntries = JSON.parse(localStorage.getItem(window.debugKey()) || "[]"); } catch { window.__debugEntries = []; } if (document.querySelector("#debug-win")?.style.display === "flex") window.renderDebug(); };
+try { window.__debugEntries = JSON.parse(localStorage.getItem("roleplayer-debug-log-" + (localStorage.getItem("roleplayer-current") || "default")) || "[]"); } catch {}
 window.debugLog = function(type, title, content) {
   try {
     let text = typeof content === "string" ? content : JSON.stringify(content, null, 1);
@@ -447,7 +449,7 @@ window.debugLog = function(type, title, content) {
     const entry = { t: new Date().toLocaleTimeString("zh-TW", { hour12: false }), type, title, text };
     window.__debugEntries.push(entry);
     window.__debugEntries = window.__debugEntries.slice(-300);
-    try { localStorage.setItem("roleplayer-debug-log", JSON.stringify(window.__debugEntries)); } catch {}
+    try { localStorage.setItem(window.debugKey(), JSON.stringify(window.__debugEntries)); } catch {}
     console.log("[debug]", type, title);
     if (document.querySelector("#debug-win")?.style.display === "flex") window.renderDebug();
   } catch {}
@@ -476,7 +478,7 @@ window.ensureDebugWin = function() {
   win.querySelector("#debug-shot").onclick = () => window.screenshotWindow(win, "互動資訊");
   win.querySelector("#debug-close").onclick = () => { win.style.display = "none"; };
   win.querySelector("#debug-filter").onchange = () => window.renderDebug();
-  win.querySelector("#debug-clear").onclick = () => { window.__debugEntries = []; localStorage.removeItem("roleplayer-debug-log"); window.renderDebug(); };
+  win.querySelector("#debug-clear").onclick = () => { window.__debugEntries = []; localStorage.removeItem(window.debugKey()); window.renderDebug(); };
   const allText = () => window.__debugEntries.map(e => `[${e.t}] [${e.type}] ${e.title}\n${e.text}`).join("\n\n");
   win.querySelector("#debug-copy").onclick = async () => { try { await navigator.clipboard.writeText(allText()); } catch {} };
   win.querySelector("#debug-download").onclick = () => {
