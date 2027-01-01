@@ -586,15 +586,16 @@ window.syncHistories = function() {
     const k = localStorage.key(i);
     if (k && k.startsWith("roleplayer-history-")) all[k] = localStorage.getItem(k);
   }
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(all))));
-  fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
-    body: JSON.stringify({ cmd: "mkdir -p /workspace/sync && echo " + b64 + " | base64 -d > /workspace/sync/histories.json" }) }).catch(() => {});
+  const fd = new FormData();
+  fd.append("file", new Blob([JSON.stringify(all)], { type: "application/json" }), "histories.json");
+  fd.append("dir", "sync");
+  fetch("/api/upload", { method: "POST", headers: { ...window.authHeaders() }, body: fd }).catch(() => {});
 };
 window.restoreHistories = async function() {
   if (!window.authToken()) return;
   try {
     const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
-      body: JSON.stringify({ cmd: "cat /workspace/sync/histories.json 2>/dev/null" }) });
+      body: JSON.stringify({ cmd: "cat /workspace/inbox/sync/histories.json 2>/dev/null || cat /workspace/sync/histories.json 2>/dev/null" }) });
     const d = await r.json();
     const all = JSON.parse(d.out || "{}");
     for (const [k, v] of Object.entries(all)) {
