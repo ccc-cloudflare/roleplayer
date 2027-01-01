@@ -644,7 +644,7 @@ window.openAuth = async function() {
   if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.__usage = d.usage; window.__limits = d.limits; window.applyAccountSettings && window.applyAccountSettings(d.settings); window.restoreHistories && window.restoreHistories().then(() => { if (typeof loadHistory === "function") loadHistory(); }); } } catch {} }
   const lv = window.userLevel();
   $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + Math.round((window.__usage?.model || 0) / 1000) + "K/" + Math.round(window.__limits.model / 1000) + "K tokens" + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：只能看介面，登入後依等級用量使用";
-  $("#auth-logout").style.display = u ? "" : "none";
+  $("#auth-logout").style.display = u ? "" : "none"; ["#auth-google", "#auth-register", "#auth-login"].forEach(sel => { const el = document.querySelector(sel); if (el) el.style.display = u ? "none" : ""; });
   $("#admin-panel").style.display = lv >= 5 ? "" : "none";
   if (lv >= 5) window.loadAdminUsers();
   $("#auth-dialog").showModal();
