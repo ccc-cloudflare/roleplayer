@@ -600,6 +600,9 @@ window.screenshotWindow = async function(win, label) {
         try {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
           await new Promise(res => setTimeout(res, 300));
+          // 內容比視窗高時，整份完整截，不要只截一塊
+          const fullH = Math.max(rect.height, tmp.scrollHeight);
+          tmp.style.height = fullH + "px";
           const dataUrl = await window.htmlToImage.toJpeg(tmp, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff", style: { position: "static", left: "0", top: "0", transform: "none" } });
           window.stageScreenshot(dataUrl, label);
           return;
