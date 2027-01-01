@@ -832,5 +832,18 @@ setInterval(() => {
     };
     const close = head.querySelector("button:last-of-type");
     if (close) head.insertBefore(btn, close); else head.appendChild(btn);
+    if (!win.querySelector(".win-copy")) {
+      const cp = document.createElement("button");
+      cp.className = "win-copy"; cp.textContent = "📋"; cp.title = "複製視窗文字";
+      cp.style.cssText = "background:none;border:none;color:inherit;font-size:14px;cursor:pointer;padding:0 4px";
+      cp.onclick = async () => {
+        const sel = window.getSelection && window.getSelection().toString();
+        const text = sel || win.innerText || "";
+        try { await navigator.clipboard.writeText(text); setStatus("📋 已複製 " + text.length + " 字"); }
+        catch { setStatus("複製失敗，請手動選取"); }
+      };
+      head.insertBefore(cp, btn);
+    }
+    win.style.userSelect = "text";
   });
 }, 800);
