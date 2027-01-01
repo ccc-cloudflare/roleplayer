@@ -114,6 +114,12 @@ window.showPlot = async function(path) {
       frame.setAttribute("sandbox", "allow-scripts");
       frame.style.cssText = "width:100%;height:62vh;border:none;border-radius:8px;background:#fff";
       body.appendChild(frame);
+    } else if (/\.(mp4|webm)$/i.test(path)) {
+      const vid = document.createElement("video");
+      vid.src = "/api/terminal-file?path=" + encodeURIComponent(path);
+      vid.autoplay = true; vid.loop = true; vid.muted = true; vid.playsInline = true; vid.controls = true;
+      vid.style.cssText = "max-width:100%;max-height:62vh;display:block;margin:auto;border-radius:10px";
+      body.appendChild(vid);
     } else {
       const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(path));
       if (!r.ok) return false;
@@ -148,16 +154,20 @@ window.runTerminal = async function(cmd) {
     if (!r.ok) entry.out = "終端機錯誤 HTTP " + r.status + "\n" + entry.out;
   } catch (e) { entry.out = "終端機連線錯誤：" + e.message; }
   // 繪圖協定：輸出裡的 [[IMAGE:路徑]] 或 /workspace 下的圖檔路徑，自動呈現在繪圖結果視窗
-  const imgPaths = [...String(entry.out).matchAll(/\[\[(?:PLOT|IMAGE):(\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp))\]\]/gi)].map(m => m[1]);
+  const imgPaths = [...String(entry.out).matchAll(/\[\[(?:PLOT|IMAGE):(\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp|mp4|webm))\]\]/gi)].map(m => m[1]);
   if (!imgPaths.length) {
-    const m = String(entry.out).match(/\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp)/i) ||
+    const m = String(entry.out).match(/\/workspace\/[\w./-]+\.(?:html?|png|jpg|jpeg|gif|svg|webp|mp4|webm)/i) ||
               cmd.match(/savefig\(\s*["'](\/workspace\/[\w./-]+\.(?:png|jpg|jpeg|gif|svg|webp))["']/i);
     if (m && !/error|traceback/i.test(entry.out)) imgPaths.push(m[1] || m[0]);
   }
   entry.out = String(entry.out).replace(/\[\[(?:PLOT|IMAGE):[^\]]+\]\]/g, "（成果已顯示在板書裡）");
   window.debugLog("tool", "終端機執行", "$ " + cmd + "\n--- 輸出 ---\n" + entry.out);
   renderTerminal();
-  for (const p of [...new Set(imgPaths)]) await window.showPlot(p);
+  if (imgPaths.length) {
+    const rank = (p) => /\.html?$/i.test(p) ? 4 : /\.(mp4|webm)$/i.test(p) ? 3 : /\.svg$/i.test(p) ? 2 : 1;
+    const best = [...new Set(imgPaths)].sort((a, b2) => rank(a) - rank(b2)).pop();
+    await window.showPlot(best);
+  }
   return entry.out;
 };
 // 通用工具標記解析：不綁任何一家模型，也不綁單一工具。
