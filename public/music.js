@@ -69,7 +69,7 @@ function playNotes(notes, bpm) {
 }
 
 $("#text").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) sendText();
+  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sending = false; sendText(); }
 });
 
 
