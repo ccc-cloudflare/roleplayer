@@ -393,19 +393,24 @@ export default {
       if (ct.includes("text/event-stream")) return new Response(r.body, { status: r.status, headers: { "content-type": ct, "cache-control": "no-store" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    if (url.pathname.startsWith("/api/auth/")) {
+      const sub = url.pathname.slice(4);
+      const r = await fetch("http://127.0.0.1:8798" + sub, { method: request.method, headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body: request.method === "POST" ? await request.text() : undefined });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
     if (url.pathname === "/api/upload" && request.method === "POST") {
       const name = url.searchParams.get("name") || "file";
-      const r = await fetch("http://127.0.0.1:8798/upload?name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": "application/octet-stream" }, body: await request.arrayBuffer() });
+      const r = await fetch("http://127.0.0.1:8798/upload?name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": "application/octet-stream", authorization: request.headers.get("authorization") || "" }, body: await request.arrayBuffer() });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/terminal" && request.method === "POST") {
       const body = await request.text();
-      const r = await fetch("http://127.0.0.1:8798/", { method: "POST", headers: { "content-type": "application/json" }, body });
+      const r = await fetch("http://127.0.0.1:8798/", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/terminal-file" && request.method === "GET") {
       const p = url.searchParams.get("path") || "";
-      const r = await fetch("http://127.0.0.1:8798/file?path=" + encodeURIComponent(p));
+      const r = await fetch("http://127.0.0.1:8798/file?path=" + encodeURIComponent(p) + "&token=" + encodeURIComponent(url.searchParams.get("token") || ""));
       return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/octet-stream", "cache-control": "no-store", "content-security-policy": "sandbox allow-scripts" } });
     }
     if (url.pathname === "/api/tts" && request.method === "POST") return handleTts(request);

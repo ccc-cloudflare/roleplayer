@@ -256,6 +256,7 @@ $("#settings-clear").onclick = () => {
 $("#settings-save").onclick = () => {
   const v = $("#live-key").value.trim();
   if ($("#live-remember").checked) { localStorage.setItem("roleplayer-live-key", v); sessionStorage.removeItem("roleplayer-live-key"); }
+  if (window.syncAccountSettings) window.syncAccountSettings();
   else { sessionStorage.setItem("roleplayer-live-key", v); localStorage.removeItem("roleplayer-live-key"); }
   localStorage.setItem("roleplayer-live-model", $("#live-model").value.trim() || "gemini-4-live");
   localStorage.setItem("roleplayer-gsearch-key", $("#gsearch-key").value.trim());
@@ -335,7 +336,7 @@ function showStoryList(){
   document.querySelectorAll(".story-card").forEach(b=>b.onclick=()=>{localStorage.setItem("roleplayer-story-id",b.dataset.id);localStorage.removeItem("roleplayer-story-hero");$("#story-list").style.display="none";setMode(true);localStorage.setItem("roleplayer-scenario","sc-story-castle");switchCharacter("story-group");});
 }
 
-$("#menu").onchange=e=>{const v=e.target.value;e.target.value="";if(v==="memory"){try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]");showBoard("長期記憶",m.length?m.map(x=>"- "+x).join("\n"):"（還沒有長期記憶）");}catch{showBoard("長期記憶","（還沒有長期記憶）");}return;}if(v==="params"){$("#group-rounds").value=localStorage.getItem("roleplayer-group-rounds")||"2";$("#params-dialog").showModal();return;} const map={settings:"#settings",edit:"#edit",voice:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
+$("#menu").onchange=e=>{const v=e.target.value;e.target.value="";if(v==="memory"){try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]");showBoard("長期記憶",m.length?m.map(x=>"- "+x).join("\n"):"（還沒有長期記憶）");}catch{showBoard("長期記憶","（還沒有長期記憶）");}return;}if(v==="auth"){window.openAuth();return;}if(v==="params"){$("#group-rounds").value=localStorage.getItem("roleplayer-group-rounds")||"2";$("#params-dialog").showModal();return;} const map={settings:"#settings",edit:"#edit",voice:"#edit",scenarios:"#scenarios-btn",help:"#help-btn",conv:"#conv-list",export:"#export-history",clear:"#clear"};if(map[v])document.querySelector(map[v]).click();};
 
 document.querySelectorAll("dialog").forEach(d=>{const h=d.querySelector("h3,strong");const head=document.createElement("div");head.className="dlg-head";if(h)head.appendChild(h);const x=document.createElement("button");x.className="dlg-close";x.textContent="✕";x.onclick=()=>d.close();head.appendChild(x);d.prepend(head);});
 
@@ -381,7 +382,7 @@ function updateAvatarVideo() {
   let custom = null;
   try { custom = JSON.parse(localStorage.getItem("roleplayer-avatar-" + current.id) || "null"); } catch {}
   if (custom && custom.path) {
-    const url = "/api/terminal-file?path=" + encodeURIComponent(custom.path) + "&t=" + (custom.t || 0);
+    const url = window.fileUrl(custom.path) + "&t=" + (custom.t || 0);
     if (custom.type === "video") {
       img.style.display = "none"; vid.style.display = "";
       if (!vid.src.includes(encodeURIComponent(custom.path))) { vid.src = url; vid.poster = ""; vid.play().catch(() => {}); }
@@ -549,3 +550,50 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 try{$("#params-save").onclick=()=>{localStorage.setItem("roleplayer-group-rounds",$("#group-rounds").value);$("#params-dialog").close();};}catch{}
 
 try{$("#pause-btn").onclick=()=>{if(window.paused){window.paused=false;window.storyStopped=false;window.recPaused=false;$("#pause-btn").textContent="⏸️";setStatus("");}else{window.paused=true;window.storyStopped=true;window.recPaused=true;if(typeof ttsCtx!=="undefined"&&ttsCtx){ttsCtx.close();ttsCtx=null;}$("#pause-btn").textContent="▶️";setStatus("已暫停");}};}catch{}
+
+// 登入/註冊（v8.0）
+window.applyAccountSettings = function(settings) {
+  if (!settings) return;
+  if (settings.provider) localStorage.setItem("roleplayer-provider", settings.provider);
+  if (settings.model) localStorage.setItem("roleplayer-text-model-name", settings.model);
+  if (settings.key) localStorage.setItem("roleplayer-live-key", settings.key);
+};
+window.syncAccountSettings = function() {
+  if (!window.authToken()) return;
+  fetch("/api/auth/settings", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+    body: JSON.stringify({ settings: { provider: localStorage.getItem("roleplayer-provider") || "gemini",
+      model: localStorage.getItem("roleplayer-text-model-name") || "", key: liveKey() } }) }).catch(() => {});
+};
+async function authAction(kind) {
+  const username = $("#auth-username").value.trim(), password = $("#auth-password").value;
+  $("#auth-error").textContent = "";
+  try {
+    const r = await fetch("/api/auth/" + kind, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, password }) });
+    const d = await r.json();
+    if (!d.ok) { $("#auth-error").textContent = d.error || "失敗"; return; }
+    localStorage.setItem("roleplay-token", d.token);
+    localStorage.setItem("roleplay-user", d.username);
+    window.applyAccountSettings(d.settings);
+    if (!d.settings || !d.settings.key) window.syncAccountSettings();
+    $("#auth-dialog").close();
+    setStatus("已登入：" + d.username);
+    setTimeout(() => location.reload(), 400);
+  } catch (e) { $("#auth-error").textContent = String(e); }
+}
+(() => {
+  const login = $("#auth-login"), reg = $("#auth-register"), out = $("#auth-logout");
+  if (login) login.onclick = () => authAction("login");
+  if (reg) reg.onclick = () => authAction("register");
+  if (out) out.onclick = async () => {
+    await fetch("/api/auth/logout", { method: "POST", headers: window.authHeaders(), body: "{}" }).catch(() => {});
+    localStorage.removeItem("roleplay-token"); localStorage.removeItem("roleplay-user");
+    location.reload();
+  };
+})();
+window.openAuth = function() {
+  const u = window.authUser();
+  $("#auth-status").textContent = u ? "目前登入：" + u : "未登入：基本功能可用，終端機/傳送盒需要登入";
+  $("#auth-logout").style.display = u ? "" : "none";
+  $("#auth-dialog").showModal();
+};

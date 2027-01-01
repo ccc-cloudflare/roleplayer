@@ -150,18 +150,18 @@ window.showPlot = async function(path) {
     body.innerHTML = "";
     if (/\.html?$/i.test(path)) {
       const frame = document.createElement("iframe");
-      frame.src = "/api/terminal-file?path=" + encodeURIComponent(path);
+      frame.src = window.fileUrl(path);
       frame.setAttribute("sandbox", "allow-scripts");
       frame.style.cssText = "width:100%;height:62vh;border:none;border-radius:8px;background:#fff";
       body.appendChild(frame);
     } else if (/\.(mp4|webm)$/i.test(path)) {
       const vid = document.createElement("video");
-      vid.src = "/api/terminal-file?path=" + encodeURIComponent(path);
+      vid.src = window.fileUrl(path);
       vid.autoplay = true; vid.loop = true; vid.muted = true; vid.playsInline = true; vid.controls = true;
       vid.style.cssText = "max-width:100%;max-height:62vh;display:block;margin:auto;border-radius:10px";
       body.appendChild(vid);
     } else {
-      const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(path));
+      const r = await fetch(window.fileUrl(path));
       if (!r.ok) return false;
       const blob = await r.blob();
       const img = document.createElement("img");
@@ -189,7 +189,7 @@ window.runTerminal = async function(cmd) {
   const entry = { cmd, out: "（執行中…）" };
   termEntries.push(entry); renderTerminal();
   try {
-    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd }) });
+    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ cmd }) });
     const d = await r.json().catch(() => ({}));
     entry.out = (d.out != null && d.out !== "") ? d.out : "（無輸出）";
     (window.pendingToolNotes = window.pendingToolNotes || []).push("$ " + cmd.slice(0, 300) + "\n" + String(entry.out).slice(0, 500));
@@ -574,7 +574,7 @@ window.screenshotWindow = async function(win, label) {
     // 把那份 HTML 抓回來、去掉 script、渲染到暫時區塊再截
     // 板書是圖片檔：直接送原圖，不截圖（最可靠）
     if (win.id === "board-win" && window.lastPlotPath && /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(window.lastPlotPath)) {
-      const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(window.lastPlotPath));
+      const r = await fetch(window.fileUrl(window.lastPlotPath));
       if (r.ok) {
         const blob = await r.blob();
         const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
@@ -664,7 +664,7 @@ window.ensureInboxWin = function() {
 window.refreshInbox = async function() {
   const list = document.getElementById("inbox-list"); if (!list) return;
   try {
-    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "ls -la /workspace/inbox/ 2>/dev/null | tail -n +2" }) });
+    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ cmd: "ls -la /workspace/inbox/ 2>/dev/null | tail -n +2" }) });
     const d = await r.json();
     list.textContent = "";
     const lines = String(d.out || "").trim().split("\n").filter(x => x && !x.startsWith("total"));
@@ -683,7 +683,7 @@ window.refreshInbox = async function() {
         const nn = prompt("重新命名", name);
         if (!nn || nn === name) return;
         const clean = nn.replace(/[^\w.\-\u4e00-\u9fff]+/g, "_");
-        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "mv '/workspace/inbox/" + name.replace(/'/g, "") + "' '/workspace/inbox/" + clean + "'" }) });
+        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ cmd: "mv '/workspace/inbox/" + name.replace(/'/g, "") + "' '/workspace/inbox/" + clean + "'" }) });
         setStatus("📦 已重新命名：" + clean);
         window.refreshInbox();
       };
@@ -691,7 +691,7 @@ window.refreshInbox = async function() {
       del.style.cssText = "background:none;border:none;cursor:pointer;font-size:15px;padding:2px 4px";
       del.onclick = async () => {
         if (!confirm("刪除傳送盒裡的「" + name + "」？")) return;
-        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "rm -f '/workspace/inbox/" + name.replace(/'/g, "") + "'" }) });
+        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ cmd: "rm -f '/workspace/inbox/" + name.replace(/'/g, "") + "'" }) });
         setStatus("📦 已刪除：" + name);
         window.refreshInbox();
       };
@@ -705,7 +705,7 @@ window.uploadToInbox = async function(file) {
   if (file.size > 20 * 1024 * 1024) { setStatus("檔案太大（上限 20MB）：" + file.name); return; }
   setStatus("📦 傳送中：" + file.name + "…");
   try {
-    const r = await fetch("/api/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file });
+    const r = await fetch("/api/upload?name=" + encodeURIComponent(file.name), { method: "POST", headers: window.authHeaders(), body: file });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
     setStatus("📦 已傳到傳送盒：" + d.path);

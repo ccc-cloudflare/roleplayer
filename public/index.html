@@ -11,12 +11,12 @@
 </head>
 <body>
 <header>
-  <h1>🎭 roleplay <small style="font-size:12px;color:#888">v7.10</small></h1>
+  <h1>🎭 roleplay <small style="font-size:12px;color:#888">v8.0</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
   
-  <select id="menu"><option value="">功能表</option><option value="settings">⚙️ 帳戶設定</option><option value="params">🎛️ 參數設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="memory">🧠 長期記憶</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
+  <select id="menu"><option value="">功能表</option><option value="auth">👤 登入/註冊</option><option value="settings">⚙️ 帳戶設定</option><option value="params">🎛️ 參數設定</option><option value="edit">✏️ 角色屬性</option><option value="conv">☰ 對話列表</option><option value="export">📋 對話紀錄</option><option value="clear">🗑️ 清除對話</option><option value="memory">🧠 長期記憶</option><option value="help">❓ 說明</option></select><button class="round" id="settings" style="display:none" title="設定（Gemini key）">⚙️</button>
   <button class="round" id="edit" style="display:none" title="自訂角色">✏️</button><button class="round" id="scenarios-btn" style="display:none" title="劇本">🎬</button><button class="round" id="help-btn" style="display:none" title="說明">❓</button><select id="lang"><option value="zh-TW">繁中</option><option value="zh-CN">简中</option><option value="en">English</option><option value="fr">Français</option></select>
   <button class="round" id="conv-list" style="display:none" title="對話列表">💬</button><button class="round" id="export-history" style="display:none" title="聊天記錄 markdown（剪貼／下載）">📋</button>
   <button class="round" id="clear" style="display:none" title="清除對話">🗑️</button>
@@ -106,6 +106,19 @@
   </div>
 </dialog>
 
+<dialog id="auth-dialog" style="border:none;border-radius:14px;padding:20px 22px;max-width:360px;width:92vw">
+  <strong>👤 登入/註冊</strong>
+  <p id="auth-status" style="color:#5a7aa8;font-size:14px"></p>
+  <label style="display:block;margin-top:10px">帳號<br><input id="auth-username" autocomplete="username" style="width:100%;padding:8px;border:1px solid #c5d2e4;border-radius:8px"></label>
+  <label style="display:block;margin-top:10px">密碼<br><input id="auth-password" type="password" autocomplete="current-password" style="width:100%;padding:8px;border:1px solid #c5d2e4;border-radius:8px"></label>
+  <p id="auth-error" style="color:#c0392b;font-size:14px;min-height:1em"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button id="auth-logout" style="display:none">登出</button>
+    <button id="auth-register">註冊</button>
+    <button id="auth-login">登入</button>
+    <button onclick="document.getElementById('auth-dialog').close()">關閉</button>
+  </div>
+</dialog>
 <dialog id="settings-dialog">
   <strong>⚙️ 帳戶設定</strong>
   <label>供應商</label><select id="provider"><option value="gemini">Gemini</option><option value="nvidia">NVIDIA（純語言模型+TTS）</option><option value="minimax">MiniMax</option></select><label>API key</label>

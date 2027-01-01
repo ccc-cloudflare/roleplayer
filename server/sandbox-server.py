@@ -1,0 +1,145 @@
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+import subprocess, json, re, sqlite3, hashlib, secrets, os
+from urllib.parse import urlparse, parse_qs
+
+TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+         ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8"}
+DB = os.path.expanduser("~/roleplay-auth.db")
+
+def db():
+    c = sqlite3.connect(DB)
+    c.execute("CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY, salt TEXT, pw TEXT, settings TEXT DEFAULT '{}')")
+    c.execute("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, username TEXT)")
+    return c
+
+def pw_hash(salt, pw):
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 200000).hex()
+
+def user_dir(u):
+    return "/workspace/users/" + u
+
+def rewrite(cmd, u):
+    # /workspace/... -> /workspace/users/<u>/...（已是 users/ 的不動）
+    cmd = re.sub(r"/workspace/(?!users/)", user_dir(u) + "/", cmd)
+    return re.sub(r"/workspace(?![\w/-])", user_dir(u), cmd)
+
+class H(BaseHTTPRequestHandler):
+    def send_json(self, code, obj):
+        self.send_response(code); self.send_header("content-type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps(obj).encode())
+
+    def auth_user(self):
+        tok = (self.headers.get("authorization") or "").replace("Bearer ", "").strip()
+        if not tok:
+            q = parse_qs(urlparse(self.path).query)
+            tok = (q.get("token") or [""])[0]
+        if not tok:
+            return None
+        c = db(); row = c.execute("SELECT username FROM sessions WHERE token=?", (tok,)).fetchone(); c.close()
+        return row[0] if row else None
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path in ("/auth/register", "/auth/login", "/auth/settings", "/auth/logout"):
+            n = int(self.headers.get("content-length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            c = db()
+            if path == "/auth/logout":
+                tok = (self.headers.get("authorization") or "").replace("Bearer ", "").strip()
+                c.execute("DELETE FROM sessions WHERE token=?", (tok,)); c.commit(); c.close()
+                return self.send_json(200, {"ok": True})
+            if path == "/auth/settings":
+                u = self.auth_user()
+                if not u:
+                    c.close(); return self.send_json(401, {"ok": False, "error": "請先登入"})
+                c.execute("UPDATE users SET settings=? WHERE username=?", (json.dumps(body.get("settings") or {}), u))
+                c.commit(); c.close(); return self.send_json(200, {"ok": True})
+            username = str(body.get("username", "")).strip().lower()
+            pw = str(body.get("password", ""))
+            if not re.fullmatch(r"[a-z0-9_.-]{3,32}", username):
+                c.close(); return self.send_json(400, {"ok": False, "error": "帳號需 3-32 字元英數字"})
+            if len(pw) < 6:
+                c.close(); return self.send_json(400, {"ok": False, "error": "密碼至少 6 字元"})
+            row = c.execute("SELECT salt,pw,settings FROM users WHERE username=?", (username,)).fetchone()
+            if path == "/auth/register":
+                if row:
+                    c.close(); return self.send_json(409, {"ok": False, "error": "帳號已存在"})
+                salt = secrets.token_hex(16)
+                c.execute("INSERT INTO users VALUES(?,?,?,?)", (username, salt, pw_hash(salt, pw), "{}"))
+            else:
+                if not row or pw_hash(row[0], pw) != row[1]:
+                    c.close(); return self.send_json(401, {"ok": False, "error": "帳號或密碼錯誤"})
+            tok = secrets.token_hex(32)
+            c.execute("INSERT INTO sessions VALUES(?,?)", (tok, username)); c.commit()
+            settings = json.loads((row[2] if row else "{}") or "{}")
+            c.close()
+            subprocess.run(["docker", "exec", "roleplayer-sandbox", "mkdir", "-p",
+                            user_dir(username) + "/inbox", user_dir(username) + "/plots",
+                            user_dir(username) + "/context/shared", user_dir(username) + "/logs",
+                            user_dir(username) + "/avatars"], capture_output=True, timeout=30)
+            return self.send_json(200, {"ok": True, "token": tok, "username": username, "settings": settings})
+        u = self.auth_user()
+        if not u:
+            return self.send_json(401, {"ok": False, "error": "請先登入才能使用終端機/傳送盒", "out": "請先登入才能使用終端機/傳送盒"})
+        if path == "/upload":
+            q = parse_qs(urlparse(self.path).query)
+            name = (q.get("name") or ["file"])[0]
+            name = re.sub(r"[^\w.\-]+", "_", name.replace(chr(92), "/").split("/")[-1])[:120] or "file"
+            n = int(self.headers.get("content-length", 0))
+            if n <= 0 or n > 20 * 1024 * 1024:
+                return self.send_json(413, {"ok": False, "error": "檔案大小不合（上限 20MB）"})
+            data = self.rfile.read(n)
+            try:
+                dest = user_dir(u) + "/inbox/" + name
+                subprocess.run(["docker", "exec", "roleplayer-sandbox", "mkdir", "-p", user_dir(u) + "/inbox"], capture_output=True, timeout=30)
+                out = subprocess.run(["docker", "exec", "-i", "roleplayer-sandbox", "sh", "-c", "cat > " + dest],
+                                     input=data, capture_output=True, timeout=60)
+                return self.send_json(200 if out.returncode == 0 else 500,
+                                      {"ok": out.returncode == 0, "path": "/workspace/inbox/" + name})
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
+        n = int(self.headers.get("content-length", 0))
+        body = json.loads(self.rfile.read(n) or b"{}")
+        cmd = rewrite(str(body.get("cmd", ""))[:20000], u)
+        full = "mkdir -p {d}/inbox {d}/plots {d}/context/shared {d}/logs {d}/avatars && cd {d} && HOME={d} sh -c ".format(d=user_dir(u)) + json.dumps(cmd)
+        try:
+            out = subprocess.run(["docker", "exec", "roleplayer-sandbox", "sh", "-c", full],
+                                 capture_output=True, text=True, timeout=120)
+            data = {"out": (out.stdout + out.stderr)[-20000:]}
+        except subprocess.TimeoutExpired:
+            data = {"out": "指令逾時（120 秒）"}
+        except Exception as e:
+            data = {"out": str(e)}
+        return self.send_json(200, data)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/auth/me":
+            u = self.auth_user()
+            if not u:
+                return self.send_json(401, {"ok": False})
+            c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
+            return self.send_json(200, {"ok": True, "username": u, "settings": json.loads((row[0] if row else "{}") or "{}")})
+        u = self.auth_user()
+        if not u:
+            self.send_response(401); self.end_headers(); self.wfile.write(b"login required"); return
+        q = parse_qs(urlparse(self.path).query)
+        p = rewrite((q.get("path") or [""])[0], u)
+        m = re.fullmatch(r"/workspace/users/[\w.-]+/[\w./-]+\.(png|jpg|jpeg|gif|svg|webp|html|htm|mp4|webm)", p)
+        if not m or ".." in p:
+            self.send_response(400); self.end_headers(); self.wfile.write(b"bad path"); return
+        try:
+            out = subprocess.run(["docker", "exec", "roleplayer-sandbox", "cat", p], capture_output=True, timeout=30)
+            if out.returncode != 0 or not out.stdout or len(out.stdout) > 10 * 1024 * 1024:
+                self.send_response(404); self.end_headers(); self.wfile.write(b"not found"); return
+            self.send_response(200)
+            self.send_header("content-type", TYPES["." + m.group(1).lower()])
+            self.send_header("cache-control", "no-store"); self.end_headers()
+            self.wfile.write(out.stdout)
+        except Exception as e:
+            self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
+
+    def log_message(self, *a):
+        pass
+
+ThreadingHTTPServer(("127.0.0.1", 8798), H).serve_forever()
