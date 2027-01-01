@@ -95,3 +95,6 @@ try {
   _updT();
   _tt.onclick = () => { localStorage.setItem("roleplayer-tools-off", window.toolsAllowed() ? "1" : "0"); _updT(); setStatus(window.toolsAllowed() ? "🧰 AI 可以使用工具" : "🚫 AI 不使用工具"); };
 } catch {}
+
+try { document.querySelector("#tool-cancel").onclick = () => { window.toolCancel = true; setStatus("⛔ 已取消工具任務"); }; } catch {}
+window.showToolCancel = (on) => { const b = document.querySelector("#tool-cancel"); if (b) b.style.display = on ? "" : "none"; };

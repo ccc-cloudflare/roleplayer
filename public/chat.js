@@ -191,7 +191,10 @@ async function sendText() { window.recBase = "";
       const convo = msgs.slice();
       const seenCalls = {};
       const toolStart = Date.now();
-      for (let round = 0; round < (current.id === "qa-tester" ? 40 : 12) && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; return; }
+      window.toolCancel = false; window.showToolCancel && window.showToolCancel(true);
+      for (let round = 0; round < (current.id === "qa-tester" ? 40 : 12) && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; window.showToolCancel && window.showToolCancel(false); return; }
+        if (window.toolCancel) { reply = "好，我停下來了。"; msg0 = {}; break; }
+        setStatus("🧰 工具執行中（第 " + (round + 1) + " 輪，已 " + Math.round((Date.now() - toolStart) / 1000) + " 秒）…按 ⛔ 取消");
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         const sig = JSON.stringify(calls.map(x => [x.name, x.args]));
         seenCalls[sig] = (seenCalls[sig] || 0) + 1;
@@ -212,8 +215,9 @@ async function sendText() { window.recBase = "";
         reply = (msg0.content || "").trim() || reply;
         window.debugLog("output", "模型原始回覆（工具後）" + prov + " / " + tm, msg0);
       }
+      window.showToolCancel && window.showToolCancel(false);
       if (stale()) { sending = false; return; }
-      if (msg0.tool_calls?.length) {
+      if (msg0.tool_calls?.length && !window.toolCancel) {
         // 到輪數上限也不能丟掉最後的工具呼叫，執行完再回覆
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         await window.executeToolCalls(calls);
