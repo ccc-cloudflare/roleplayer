@@ -11,6 +11,7 @@ def db():
     c = sqlite3.connect(DB)
     c.execute("CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY, salt TEXT, pw TEXT, settings TEXT DEFAULT '{}')")
     c.execute("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, username TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS usage(username TEXT, day TEXT, kind TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(username,day,kind))")
     return c
 
 def pw_hash(salt, pw):
@@ -45,6 +46,31 @@ class H(BaseHTTPRequestHandler):
         c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
         try: return int(json.loads((row[0] if row else "{}") or "{}").get("level", 1))
         except Exception: return 1
+
+    LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 0, "terminal": 0},
+              2: {"model": 100, "terminal": 200}, 3: {"model": 500, "terminal": 1000},
+              4: {"model": 999999, "terminal": 999999}}
+    def use_quota(self, u, kind):
+        lv = self.user_level(u)
+        limit = self.LIMITS.get(lv, {}).get(kind, 0)
+        if limit <= 0: return False, 0, limit
+        import datetime
+        day = datetime.date.today().isoformat()
+        c = db()
+        row = c.execute("SELECT n FROM usage WHERE username=? AND day=? AND kind=?", (u, day, kind)).fetchone()
+        n = row[0] if row else 0
+        if n >= limit:
+            c.close(); return False, n, limit
+        c.execute("INSERT INTO usage(username,day,kind,n) VALUES(?,?,?,1) ON CONFLICT(username,day,kind) DO UPDATE SET n=n+1", (u, day, kind))
+        c.commit(); c.close()
+        return True, n + 1, limit
+    def usage_today(self, u):
+        import datetime
+        day = datetime.date.today().isoformat()
+        c = db(); out = {}
+        for kind, n in c.execute("SELECT kind,n FROM usage WHERE username=? AND day=?", (u, day)):
+            out[kind] = n
+        c.close(); return out
     def do_POST(self):
         path = urlparse(self.path).path
         if path in ("/auth/register", "/auth/login", "/auth/settings", "/auth/logout"):
@@ -119,6 +145,9 @@ class H(BaseHTTPRequestHandler):
             u = self.auth_user()
             if self.user_level(u) < 2:
                 return self.send_json(403, {"ok": False, "error": "中級用戶以上才能用站長的 key，請先填自己的 API key"})
+            ok_q, used_q, limit_q = self.use_quota(u, "model")
+            if not ok_q:
+                return self.send_json(429, {"ok": False, "error": "今日模型使用量已達上限（" + str(used_q) + "/" + str(limit_q) + "），明天重置或升級"})
             n = int(self.headers.get("content-length", 0))
             body = json.loads(self.rfile.read(n) or b"{}")
             c = db(); row = c.execute("SELECT settings FROM users WHERE username='ccckmit'").fetchone(); c.close()
@@ -143,6 +172,10 @@ class H(BaseHTTPRequestHandler):
             return self.send_json(401, {"ok": False, "error": "請先登入才能使用終端機/傳送盒", "out": "請先登入才能使用終端機/傳送盒"})
         if self.user_level(u) < 2:
             return self.send_json(403, {"ok": False, "error": "初級用戶不能使用終端機/傳送盒，請升級", "out": "初級用戶不能使用終端機/傳送盒，請升級"})
+        if path != "/upload":
+            ok_q, used_q, limit_q = self.use_quota(u, "terminal")
+            if not ok_q:
+                return self.send_json(429, {"ok": False, "error": "今日終端機使用量已達上限（" + str(used_q) + "/" + str(limit_q) + "）", "out": "今日終端機使用量已達上限（" + str(used_q) + "/" + str(limit_q) + "），明天重置或升級"})
         if path == "/upload":
             q = parse_qs(urlparse(self.path).query)
             name = (q.get("name") or ["file"])[0]
@@ -241,7 +274,7 @@ class H(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json(401, {"ok": False})
             c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
-            return self.send_json(200, {"ok": True, "username": u, "level": self.user_level(u), "settings": json.loads((row[0] if row else "{}") or "{}")})
+            return self.send_json(200, {"ok": True, "username": u, "level": self.user_level(u), "usage": self.usage_today(u), "limits": self.LIMITS.get(self.user_level(u), {}), "settings": json.loads((row[0] if row else "{}") or "{}")})
         u = self.auth_user()
         if not u:
             self.send_response(401); self.end_headers(); self.wfile.write(b"login required"); return

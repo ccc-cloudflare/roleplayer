@@ -606,9 +606,9 @@ window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶
 window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
 window.openAuth = async function() {
   const u = window.authUser();
-  if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) localStorage.setItem("roleplay-level", d.level); } catch {} }
+  if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.__usage = d.usage; window.__limits = d.limits; } } catch {} }
   const lv = window.userLevel();
-  $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" : "未登入：基本聊天可用，終端機/傳送盒需要中級以上";
+  $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + (window.__usage?.model || 0) + "/" + window.__limits.model + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：基本聊天可用，終端機/傳送盒需要中級以上";
   $("#auth-logout").style.display = u ? "" : "none";
   $("#admin-panel").style.display = lv >= 4 ? "" : "none";
   if (lv >= 4) window.loadAdminUsers();
