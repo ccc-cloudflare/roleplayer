@@ -180,7 +180,7 @@ function switchCharacter(id) {window.stopChatWork && window.stopChatWork();if(ty
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); loadHistory(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
+  renderCharacters(); loadHistory(); window.loadBoardHistFor && window.loadBoardHistFor(current.id); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
 }
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);renderLandingScenarios();}};
 $("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };

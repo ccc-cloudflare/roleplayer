@@ -8,7 +8,7 @@ window.pushBoardHist = function(entry) {
   if (window.boardHist.length > 50) window.boardHist.shift();
   window.boardHistIdx = window.boardHist.length - 1;
   window.updateBoardNav();
-  try { localStorage.setItem("roleplayer-board-hist", JSON.stringify(window.boardHist.slice(-6))); } catch {}
+  try { localStorage.setItem("roleplayer-board-hist-" + (typeof current !== "undefined" && current ? current.id : "default"), JSON.stringify(window.boardHist.slice(-6))); } catch {}
 };
 window.updateBoardNav = function() {
   const back = document.getElementById("board-back"), fwd = document.getElementById("board-fwd");
@@ -27,7 +27,7 @@ window.renderBoardHist = async function() {
 (() => {
   // 重新載入時恢復板書歷史（最近 6 版）
   try {
-    const saved = JSON.parse(localStorage.getItem("roleplayer-board-hist") || "[]");
+    const saved = JSON.parse(localStorage.getItem("roleplayer-board-hist-" + (localStorage.getItem("roleplayer-current") || "default")) || localStorage.getItem("roleplayer-board-hist") || "[]");
     if (saved.length) {
       window.boardHist = saved.slice(-6);
       window.boardHistIdx = window.boardHist.length - 1;
@@ -754,4 +754,14 @@ window.flushToolNotes = function() {
   const b64 = btoa(unescape(encodeURIComponent(text)));
   fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ cmd: "mkdir -p /workspace/logs && echo " + b64 + " | base64 -d >> /workspace/logs/" + id + ".md" }) }).catch(() => {});
+};
+
+window.loadBoardHistFor = function(id) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("roleplayer-board-hist-" + id) || "[]");
+    window.boardHist = saved.slice(-6);
+    window.boardHistIdx = window.boardHist.length - 1;
+    window.updateBoardNav();
+    if (saved.length) window.renderBoardHist();
+  } catch {}
 };
