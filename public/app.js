@@ -637,6 +637,7 @@ async function authAction(kind) {
     location.reload();
   };
 })();
+setTimeout(async () => { if (window.authToken && window.authToken()) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.applyAccountSettings && window.applyAccountSettings(d.settings); await window.restoreHistories(); if (typeof loadHistory === "function") loadHistory(); } } catch {} } }, 800);
 window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶", "頂級用戶", "管理員"];
 window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
 window.openAuth = async function() {
