@@ -582,10 +582,10 @@ window.screenshotWindow = async function(win, label) {
         doc.querySelectorAll("script,iframe,object,embed,link").forEach(n => n.remove());
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
         const tmp = document.createElement("div");
-        const rect = win.getBoundingClientRect();
-        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;max-height:84vh;overflow:auto;box-shadow:0 8px 32px #0006;width:" + Math.max(320, rect.width - 24) + "px;background:#fff;padding:12px;box-sizing:border-box";
+        const rect = frame.getBoundingClientRect();
+        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:border-box";
         const styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
-        tmp.innerHTML = "<style>" + styleText + "</style>" + doc.body.innerHTML;
+        tmp.innerHTML = "<style>html,body{margin:0;padding:0;height:100%}" + styleText + "</style>" + doc.body.innerHTML;
         document.body.appendChild(tmp);
         try {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
