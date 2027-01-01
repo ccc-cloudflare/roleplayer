@@ -1,6 +1,6 @@
 async function startLive() {
   const key = liveKey();
-  if (!key) { setStatus("先填 Gemini key（Studio 免費申請）"); openSettings(); return; }
+  if (!key) { setStatus("即時通話需要自己的 Gemini key；文字聊天可用站長的 key"); return; }
   setStatus("📞 連線中…");
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }

@@ -54,7 +54,7 @@ let recording = null, lastScore = null;
 document.getElementById("replay-score").onclick = () => { if (lastScore) { playNotes(lastScore.notes, lastScore.bpm); setStatus("▶️ 重播轉譜中"); } };
 document.getElementById("sing2score").onclick = async () => {
   const key = liveKey();
-  if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
+  if (!key && !(window.canUseOwnerKey && window.canUseOwnerKey())) { setStatus("先登入或填 API key（⚙️ 設定）"); openSettings(); return; }
   if (recording) { recording.stop(); return; }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
