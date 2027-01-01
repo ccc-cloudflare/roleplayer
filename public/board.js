@@ -17,7 +17,9 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 (() => {
   const win = $("#board-win"), head = $("#board-head");
   try { const saved = JSON.parse(localStorage.getItem("roleplayer-board-rect") || "null");
-    if (saved) { win.style.width = saved.width + "px"; win.style.height = saved.height + "px"; } } catch {}
+    if (saved) { win.style.width = saved.width + "px"; win.style.height = saved.height + "px";
+      if (saved.left != null) { win.style.left = Math.max(0, Math.min(innerWidth - 80, saved.left)) + "px"; win.style.right = "auto"; }
+      if (saved.top != null) win.style.top = Math.max(0, Math.min(innerHeight - 60, saved.top)) + "px"; } } catch {}
   const saveRect = () => { const r = win.getBoundingClientRect(); localStorage.setItem("roleplayer-board-rect", JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); };
   let drag = null;
   head.addEventListener("pointerdown", (e) => { if (e.target.tagName === "BUTTON") return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
@@ -34,6 +36,10 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
 const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
 const termEntries = [];
+window.saveWinRect = function(win, storageKey) {
+  const r = win.getBoundingClientRect();
+  try { localStorage.setItem(storageKey, JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); } catch {}
+};
 window.makeResizable = function(win, storageKey) {
   const grip = document.createElement("div");
   grip.title = "拖曳調整大小";
@@ -41,15 +47,19 @@ window.makeResizable = function(win, storageKey) {
   win.appendChild(grip);
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-    if (saved) { win.style.width = saved.width + "px"; win.style.height = saved.height + "px"; }
+    if (saved) {
+      if (saved.width) win.style.width = saved.width + "px";
+      if (saved.height) win.style.height = saved.height + "px";
+      if (saved.left != null) win.style.left = Math.max(0, Math.min(innerWidth - 80, saved.left)) + "px";
+      if (saved.top != null) win.style.top = Math.max(0, Math.min(innerHeight - 60, saved.top)) + "px";
+    }
   } catch {}
   let resizing = null;
   grip.addEventListener("pointerdown", (e) => { const r = win.getBoundingClientRect(); resizing = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
   grip.addEventListener("pointermove", (e) => { if (!resizing) return; win.style.width = Math.max(220, resizing.w + e.clientX - resizing.x) + "px"; win.style.height = Math.max(140, resizing.h + e.clientY - resizing.y) + "px"; });
   grip.addEventListener("pointerup", () => {
     if (!resizing) return; resizing = null;
-    const r = win.getBoundingClientRect();
-    try { localStorage.setItem(storageKey, JSON.stringify({ width: r.width, height: r.height })); } catch {}
+    window.saveWinRect(win, storageKey);
   });
 };
 window.ensureTermWin = function() {
@@ -65,7 +75,7 @@ window.ensureTermWin = function() {
   let drag = null;
   head.addEventListener("pointerdown", (e) => { if (e.target.tagName === "BUTTON") return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
   head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; });
-  head.addEventListener("pointerup", () => { drag = null; });
+  head.addEventListener("pointerup", () => { if (drag) window.saveWinRect(win, "roleplayer-term-rect"); drag = null; });
   window.makeResizable(win, "roleplayer-term-rect");
   return win;
 };
@@ -396,7 +406,7 @@ window.ensureDebugWin = function() {
   let drag = null;
   head.addEventListener("pointerdown", (e) => { if (["BUTTON","SELECT"].includes(e.target.tagName)) return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
   head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; win.style.right = "auto"; });
-  head.addEventListener("pointerup", () => { drag = null; });
+  head.addEventListener("pointerup", () => { if (drag) window.saveWinRect(win, "roleplayer-debug-rect"); drag = null; });
   window.makeResizable(win, "roleplayer-debug-rect");
   win.querySelector("#debug-close").onclick = () => { win.style.display = "none"; };
   win.querySelector("#debug-filter").onchange = () => window.renderDebug();
