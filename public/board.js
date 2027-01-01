@@ -586,6 +586,29 @@ window.sendStagedScreenshot = function() {
 window.screenshotWindow = async function(win, label) {
   if (!win) return;
   setStatus("📸 截圖中…");
+  // 畫面擷取：截到的就是使用者眼睛看到的區域（板書 iframe 捲動位置讀不到時最準）
+  if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const track = stream.getVideoTracks()[0];
+      const video = document.createElement("video");
+      video.srcObject = stream; video.muted = true;
+      await video.play();
+      await new Promise(r => setTimeout(r, 300));
+      const rect = win.getBoundingClientRect();
+      const scaleX = video.videoWidth / window.innerWidth;
+      const scaleY = video.videoHeight / window.innerHeight;
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(rect.width * scaleX));
+      cv.height = Math.max(1, Math.round(rect.height * scaleY));
+      cv.getContext("2d").drawImage(video, rect.left * scaleX, rect.top * scaleY, rect.width * scaleX, rect.height * scaleY, 0, 0, cv.width, cv.height);
+      track.stop(); stream.getTracks().forEach(t => t.stop());
+      window.stageScreenshot(cv.toDataURL("image/jpeg", 0.85), label);
+      return;
+    } catch (e) {
+      window.debugLog && window.debugLog("error", "畫面擷取失敗，改用元件截圖", String(e && e.message || e));
+    }
+  }
   try {
     if (!window.htmlToImage) throw new Error("截圖元件未載入");
     // 板書裡的互動 HTML 在沙箱 iframe（不透明來源），截圖元件讀不到內容會黑屏：
