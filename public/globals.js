@@ -35,7 +35,7 @@ window.chatGen = 0;
 window.stopChatWork = function() {
   window.chatGen++;
   window.storyStopped = true; window.recPaused = true;
-  try { if (typeof ttsCtx !== "undefined" && ttsCtx) { ttsCtx.close(); } } catch {}
+  try { if (typeof ttsCtx !== "undefined" && ttsCtx) { ttsCtx.close(); ttsCtx = null; } } catch {}
   try { window.sending = false; } catch {}
 };
 
