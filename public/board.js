@@ -343,6 +343,9 @@ window.executeToolCalls = async function(calls) {
         const out = await window.runTerminal(args.cmd || args.command || "pwd; ls -la");
         results.push({ id: call.id, name: call.name, content: String(out).slice(0, 4000) });
       } else results.push({ id: call.id, name: call.name, content: "只有電腦專家能使用終端機" });
+    } else if (call.name === "set_avatar") {
+      const msg = await window.setCharacterAvatar(args.path || args.source || args.file || "");
+      results.push({ id: call.id, name: call.name, content: msg });
     } else if (call.name === "write_board") {
       showBoard(args.topic || args.title || "板書", args.content || args.text || "");
       window.wantBoard = false;

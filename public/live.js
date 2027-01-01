@@ -24,7 +24,7 @@ async function startLive() {
     tools: [{ functionDeclarations: [{ name: "run_terminal", description: "在伺服器 Docker Alpine Linux 沙箱執行 sh 指令，指令和輸出會顯示在使用者的終端機視窗。所有角色可用：使用者說打開終端機、看檔案、執行指令、查系統/日期時必須呼叫這個工具，不要叫使用者按 Ctrl+Alt+T，不要說沒有工具。打開終端機時 cmd 用 pwd; ls -la。",
       parameters: { type: "OBJECT", properties: { cmd: { type: "STRING", description: "要執行的 sh 指令，例如 pwd; ls -la 或 date 或 uname -a" } },
         required: ["cmd"] } },
-      { name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
+      { name: "set_avatar", description: "把自己的頭貼換成指定檔案（靜態照片或動態影片 mp4/webm）並記住。檔案在傳送盒 /workspace/inbox/ 或 /workspace 下。使用者叫你把照片/影片當頭貼時呼叫。", parameters: { type: "OBJECT", properties: { path: { type: "STRING", description: "沙箱檔案完整路徑" } }, required: ["path"] } }, { name: "write_board", description: "把板書（公式、定理、重點、圖表）以 Markdown 顯示在學生畫面上。老師講到需要寫下來的內容時呼叫。",
       parameters: { type: "OBJECT", properties: { topic: { type: "STRING", description: "板書主題，例如：微積分基本定理公式" },
         content: { type: "STRING", description: "板書內容，GitHub Markdown，數學式用 TeX $...$ 或 $$...$$，圖表用 mermaid 程式碼區塊" } },
         required: ["topic", "content"] } },
@@ -84,6 +84,11 @@ async function startLive() {
     if (msg.toolCall?.functionCalls) {
       window.debugLog("tool", "Live 工具呼叫", msg.toolCall.functionCalls);
       for (const fc of msg.toolCall.functionCalls) {
+        if (fc.name === "set_avatar") {
+          const msg = await window.setCharacterAvatar(fc.args?.path || "");
+          responses.push({ id: fc.id, name: fc.name, response: { result: msg } });
+          continue;
+        }
         if (fc.name === "run_terminal") {
           const cmd = fc.args?.cmd || "pwd; ls -la";
           const out = await window.runTerminal(cmd);

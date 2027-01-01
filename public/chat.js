@@ -95,6 +95,7 @@ async function sendText() {
       if (window.pendingShot && msgs.length > 1) { const last = msgs[msgs.length - 1]; last.content = [{ type: "text", text: String(last.content) }, { type: "image_url", image_url: { url: window.pendingShot } }]; window.pendingShot = null; }
       const tools = [];
       tools.push({ type: "function", function: { name: "run_terminal", description: "在伺服器 Docker Alpine Linux 沙箱執行 sh 指令。呼叫後系統會自動把指令和結果顯示在使用者的終端機視窗，你不需要操作終端機視窗。使用者要打開終端機、查檔案/系統、寫程式執行、裝套件、繪圖存檔時必須呼叫，不要只用文字說你會做。", parameters: { type: "object", properties: { cmd: { type: "string", description: "完整 sh 指令，一次執行完，非互動式，ASCII 引號" } }, required: ["cmd"] } } });
+      tools.push({ type: "function", function: { name: "set_avatar", description: "把自己的頭貼換成指定檔案（靜態照片 png/jpg/gif/webp 或動態影片 mp4/webm），並記住，之後打開就是這個頭貼。檔案通常在傳送盒 /workspace/inbox/ 或你自己抓到 /workspace 的照片/影片。使用者叫你把某張照片/影片當頭貼時必須呼叫。", parameters: { type: "object", properties: { path: { type: "string", description: "沙箱裡的檔案完整路徑，例如 /workspace/inbox/photo.jpg" } }, required: ["path"] } } });
       tools.push({ type: "function", function: { name: "write_board", description: "把整理好的文字、公式、表格、SVG 圖顯示在使用者的板書視窗。使用者要板書/版書/畫上去時必須呼叫，不要只用文字說你會寫。", parameters: { type: "object", properties: { topic: { type: "string", description: "板書主題" }, content: { type: "string", description: "板書內容，Markdown，圖表用 SVG" } }, required: ["topic", "content"] } } });
       window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史+tools）", { messages: msgs, tools });
       let streamBubble = null;
