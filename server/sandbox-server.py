@@ -42,14 +42,14 @@ class H(BaseHTTPRequestHandler):
 
     def user_level(self, u):
         if not u: return 0
-        if u == "ccckmit": return 4
+        if u == "ccckmit": return 5
         c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
         try: return int(json.loads((row[0] if row else "{}") or "{}").get("level", 1))
         except Exception: return 1
 
     DEFAULT_LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 100000, "terminal": 50},
               2: {"model": 500000, "terminal": 200}, 3: {"model": 2000000, "terminal": 1000},
-              4: {"model": 100000000, "terminal": 100000}}
+              4: {"model": 20000000, "terminal": 5000}, 5: {"model": 100000000, "terminal": 100000}}
     def limits(self):
         c = db()
         c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
@@ -130,14 +130,14 @@ class H(BaseHTTPRequestHandler):
 
         if path in ("/auth/admin/users", "/auth/admin/set-level", "/auth/admin/set-limits"):
             u = self.auth_user()
-            if self.user_level(u) < 4:
+            if self.user_level(u) < 5:
                 return self.send_json(403, {"ok": False, "error": "只有管理員可以"})
             n = int(self.headers.get("content-length", 0))
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
             c = db()
             if path == "/auth/admin/set-level":
                 target = str(body.get("username", "")).strip().lower()
-                level = max(1, min(4, int(body.get("level", 1))))
+                level = max(1, min(5, int(body.get("level", 1))))
                 row = c.execute("SELECT settings FROM users WHERE username=?", (target,)).fetchone()
                 if not row:
                     c.close(); return self.send_json(404, {"ok": False, "error": "用戶不存在"})
@@ -153,7 +153,7 @@ class H(BaseHTTPRequestHandler):
             for name, st in c.execute("SELECT username,settings FROM users ORDER BY username"):
                 d = json.loads(st or "{}")
                 users.append({"username": name, "email": d.get("email", ""),
-                              "level": 4 if name == "ccckmit" else int(d.get("level", 1))})
+                              "level": 5 if name == "ccckmit" else int(d.get("level", 1))})
             c.close()
             return self.send_json(200, {"ok": True, "users": users, "limits": self.limits()})
 

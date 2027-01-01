@@ -326,7 +326,7 @@ function setMode(fn) {
   const editOpt = document.querySelector('#menu option[value="edit"]');
   if (editOpt) editOpt.style.display = "";
 }
-function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) => [sc, hero, emoji, name, desc, i]).filter(([sc, hero]) => hero !== "qa-tester" || (window.authUser() && parseInt(localStorage.getItem("roleplay-level") || "1") >= 4)).map(([sc, hero, emoji, name, desc, i]) =>
+function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) => [sc, hero, emoji, name, desc, i]).filter(([sc, hero]) => hero !== "qa-tester" || (window.authUser() && parseInt(localStorage.getItem("roleplay-level") || "1") >= 5)).map(([sc, hero, emoji, name, desc, i]) =>
   `<button class="fn-card" data-i="${i}" style="width:160px;height:130px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px">
    <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${t(desc)}</span></button>`).join("");
 document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
@@ -602,7 +602,7 @@ async function authAction(kind) {
     location.reload();
   };
 })();
-window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶", "管理員"];
+window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶", "頂級用戶", "管理員"];
 window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
 window.openAuth = async function() {
   const u = window.authUser();
@@ -610,8 +610,8 @@ window.openAuth = async function() {
   const lv = window.userLevel();
   $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + Math.round((window.__usage?.model || 0) / 1000) + "K/" + Math.round(window.__limits.model / 1000) + "K tokens" + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：只能看介面，登入後依等級用量使用";
   $("#auth-logout").style.display = u ? "" : "none";
-  $("#admin-panel").style.display = lv >= 4 ? "" : "none";
-  if (lv >= 4) window.loadAdminUsers();
+  $("#admin-panel").style.display = lv >= 5 ? "" : "none";
+  if (lv >= 5) window.loadAdminUsers();
   $("#auth-dialog").showModal();
 };
 window.loadAdminUsers = async function() {
@@ -626,7 +626,7 @@ window.loadAdminUsers = async function() {
       const name = document.createElement("span"); name.style.flex = "1";
       name.textContent = x.username + (x.email ? "（" + x.email + "）" : "");
       const sel = document.createElement("select");
-      [1,2,3,4].forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = window.LEVEL_NAMES[n]; sel.appendChild(o); });
+      [1,2,3,4,5].forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = window.LEVEL_NAMES[n]; sel.appendChild(o); });
       sel.value = x.level;
       sel.onchange = async () => {
         await fetch("/api/auth/admin/set-level", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
@@ -637,7 +637,7 @@ window.loadAdminUsers = async function() {
     });
     const lb = $("#admin-limits"); lb.innerHTML = "";
     const limits = d.limits || {};
-    [1, 2, 3, 4].forEach(lv => {
+    [1, 2, 3, 4, 5].forEach(lv => {
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:6px;align-items:center;margin:6px 0";
       row.innerHTML = "<span style='flex:1'>" + window.LEVEL_NAMES[lv] + "</span>模型K <input type='number' style='width:70px' id='limit-model-" + lv + "' value='" + Math.round((limits[lv]?.model ?? 0) / 1000) + "'> 終端機 <input type='number' style='width:70px' id='limit-term-" + lv + "' value='" + (limits[lv]?.terminal ?? 0) + "'>";
@@ -646,7 +646,7 @@ window.loadAdminUsers = async function() {
     const save = document.createElement("button"); save.textContent = "儲存上限";
     save.onclick = async () => {
       const out = {};
-      [1, 2, 3, 4].forEach(lv => out[lv] = { model: parseInt(document.querySelector("#limit-model-" + lv).value || "0") * 1000, terminal: parseInt(document.querySelector("#limit-term-" + lv).value || "0") });
+      [1, 2, 3, 4, 5].forEach(lv => out[lv] = { model: parseInt(document.querySelector("#limit-model-" + lv).value || "0") * 1000, terminal: parseInt(document.querySelector("#limit-term-" + lv).value || "0") });
       await fetch("/api/auth/admin/set-limits", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ limits: out }) });
       setStatus("已儲存使用量上限");
     };
