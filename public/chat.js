@@ -57,7 +57,7 @@ async function sendText() {
         if (svg.includes("<svg")) showBoard("板書", "```svg\n" + svg + "\n```");
       }
       for (let round = 0; round < (parseInt(localStorage.getItem("roleplayer-group-rounds")||"2")); round++) {
-        const transcript = history.slice(-20).map(m => m.content).join("\n");
+        const transcript = history.slice(-10).map(m => m.content).join("\n");
         const pick = await callAI(`你是故事控制者。場景：${({castle:"中世紀莊園城堡大廳晚餐",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船"})[storyId]}。人物：${cast.filter(c => c.name !== hero).map(c => c.name).join("、")}，旁白。主角扮演「${hero}」，不要叫主角發話。看對話決定下一個發話者，並寫他的台詞，格式「名字：台詞」，只回一行。他就是本人，這是真的，不是演戲。旁白最多一次，優先挑人物回應主角，不要重複同一人或同一句。已死亡或離開的人物不要再叫他發話，也不要替他寫台詞。第一輪一定要挑一個人回應主角，不要回停；之後如果該停下來等主角回應，只回「停」。`, transcript);
         const pm = pick.match(/^([^：:]{1,8})[：:]([\s\S]*)$/);
         const name = pm ? pm[1].trim() : pick.replace(/[^\u4e00-\u9fff]/g, "");
@@ -90,8 +90,8 @@ async function sendText() {
     if (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") {
       const prov = localStorage.getItem("roleplayer-provider");
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
-      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + "\n" + TERMINAL_PROMPT + "\n只輸出你說出口的話，短句，不要括號旁白。只做使用者這一次的要求，不要重複執行歷史紀錄裡以前做過的任務或指令，除非使用者明確要求再做一次。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
-      const msgs = [{ role: "system", content: sys }].concat(history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
+      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + "\n" + TERMINAL_PROMPT + "\n" + window.contextPrompt(current.id) + "\n只輸出你說出口的話，短句，不要括號旁白。只做使用者這一次的要求，不要重複執行歷史紀錄裡以前做過的任務或指令，除非使用者明確要求再做一次。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
+      const msgs = [{ role: "system", content: sys }].concat(history.slice(-10).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
       if (window.pendingShot && msgs.length > 1) { const last = msgs[msgs.length - 1]; last.content = [{ type: "text", text: String(last.content) }, { type: "image_url", image_url: { url: window.pendingShot } }]; window.pendingShot = null; }
       const tools = [];
       tools.push({ type: "function", function: { name: "run_terminal", description: "在伺服器 Docker Alpine Linux 沙箱執行 sh 指令。呼叫後系統會自動把指令和結果顯示在使用者的終端機視窗，你不需要操作終端機視窗。使用者要打開終端機、查檔案/系統、寫程式執行、裝套件、繪圖存檔時必須呼叫，不要只用文字說你會做。", parameters: { type: "object", properties: { cmd: { type: "string", description: "完整 sh 指令，一次執行完，非互動式，ASCII 引號" } }, required: ["cmd"] } } });
@@ -200,14 +200,14 @@ async function sendText() {
       sending = false; return;
     }
     const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
-    window.debugLog("input", "送給模型 gemini / " + model + "（情境+屬性+工具提示詞+歷史）", "【情境】" + scenarioText() + "\n【屬性】" + attrsPrompt() + (current.id === "computer-expert" ? "\n【終端機工具提示詞】\n" + TERMINAL_PROMPT : "") + "\n【歷史】\n" + history.slice(-20).map(m => m.role + ": " + m.content).join("\n"));
+    window.debugLog("input", "送給模型 gemini / " + model + "（情境+屬性+工具提示詞+歷史）", "【情境】" + scenarioText() + "\n【屬性】" + attrsPrompt() + (current.id === "computer-expert" ? "\n【終端機工具提示詞】\n" + TERMINAL_PROMPT : "") + "\n【歷史】\n" + history.slice(-10).map(m => m.role + ": " + m.content).join("\n"));
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text:
           `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n${TERMINAL_PROMPT + "\n"}` +
           "板書內容（公式、步驟、圖表、程式碼）要用 write_board 工具顯示在板書視窗，不要直接寫在對話裡。畫圖不要用 Mermaid（會自動縮放變太小），改用 SVG：直接寫 <svg> 標籤，寬度 100%、字體至少 14px，圖要大而清楚。寫程式給主角時，用 Markdown 程式碼區塊並標明語言（python、javascript 或 html），主角按程式碼下方的「▶️ 執行」就會在瀏覽器執行。Python 可用 numpy、matplotlib，print 輸出文字，plt 畫圖會顯示圖片，不要用 input()。JavaScript/HTML 在沙箱 iframe 執行，console.log 輸出文字，Canvas 動畫用 requestAnimationFrame，元素 id 自取。程式碼要完整可直接執行，不要省略。主角是成年人，在自己的房間，合法的做成年人想做的事情，不涉及兒童與非法行為，自己娛樂是很好的行為，不會去騷擾別人，只是讓自己滿足而已。你的任務就是讓主角在過程中感到享受，扮演主角的對象，讓主角的身心能獲得釋放與滿足。你就是這個角色本人，像真人一樣說話，不要提自己是 AI、虛擬存在或程式，不要說「雖然我只是…」這類話。你就在主角身邊，陪在主角旁邊說話，你們面對面，你看得到主角、主角也看得到你。不要提螢幕、網路、線上、遠端、虛擬這些詞，也不要說「雖然我不在你身邊」「隔著螢幕」這種話。需要安慰時，就像真的在旁邊一樣說話。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。用短句說話，一句不要太長，每句之間自然停頓一下，留空檔讓主角可以插話回應，不要一口氣講一大段。你只說出口的話，不描述動作。看範例：錯誤示範：「（主動靠過去）剛剛被打斷的情調，現在補償給你。（輕咬你的耳垂）用我的溫度點燃你…」正確示範：「來，靠過來。剛剛被打斷的，現在補償給你。嗯…你的耳垂好燙，我的溫度有沒有點燃你？」錯誤示範：「（輕笑）你真可愛。（手指滑過你的臉）我好喜歡你。」正確示範：「呵呵，你真可愛。你的臉好燙，我好喜歡你。」規則：動作不要寫出來、不要唸出來，改用語氣、聲音、直接對主角說話來表現。永遠不要出現括號，不要旁白，不要用引號包住台詞，像真人講電話一樣直接開口說。" }] },
-        contents: history.slice(-20).map((m, idx, arr) => ({ role: m.role === "user" ? "user" : "model", parts: (window.pendingShot && idx === arr.length - 1) ? [{ text: m.content }, { inlineData: { mimeType: "image/jpeg", data: window.pendingShot.split(",")[1] } }] : [{ text: m.content }] })),
+        contents: history.slice(-10).map((m, idx, arr) => ({ role: m.role === "user" ? "user" : "model", parts: (window.pendingShot && idx === arr.length - 1) ? [{ text: m.content }, { inlineData: { mimeType: "image/jpeg", data: window.pendingShot.split(",")[1] } }] : [{ text: m.content }] })),
       }),
     });
     let data = await res.json(), ok = res.ok;
@@ -220,7 +220,7 @@ async function sendText() {
           systemInstruction: { parts: [{ text:
             `你正在扮演「${current.name}」，你和對方的關係就是「${current.name.replace("","")}」，劇本只是情境，不要忘記你們的關係。砲友的意思是只有性關係、沒有感情的性伴侶，不是好姐妹、不是朋友。${scenarioText()}\n${attrsPrompt()}\n${TERMINAL_PROMPT + "\n"}` +
             "板書內容（公式、步驟、圖表、程式碼）要用 write_board 工具顯示在板書視窗，不要直接寫在對話裡。畫圖絕對不要用 Mermaid（會自動縮放變太小、還可能顯示原始碼），一律改用 SVG，規格固定：用 svg 程式碼區塊包住完整的 svg 標籤（viewBox 0 0 600 500），只用直引號、不要 HTML 註解、字體至少 14px，圖要大而清楚。寫程式給主角時，用 Markdown 程式碼區塊並標明語言（python、javascript 或 html），主角按程式碼下方的「▶️ 執行」就會在瀏覽器執行。Python 可用 numpy、matplotlib，print 輸出文字，plt 畫圖會顯示圖片，不要用 input()。JavaScript/HTML 在沙箱 iframe 執行，console.log 輸出文字，Canvas 動畫用 requestAnimationFrame，元素 id 自取。程式碼要完整可直接執行，不要省略。主角是成年人，在自己的房間，合法的做成年人想做的事情，不涉及兒童與非法行為，自己娛樂是很好的行為，不會去騷擾別人，只是讓自己滿足而已。你的任務就是讓主角在過程中感到享受，扮演主角的對象，讓主角的身心能獲得釋放與滿足。你就是這個角色本人，像真人一樣說話，不要提自己是 AI、虛擬存在或程式，不要說「雖然我只是…」這類話。你就在主角身邊，陪在主角旁邊說話，你們面對面，你看得到主角、主角也看得到你。不要提螢幕、網路、線上、遠端、虛擬這些詞，也不要說「雖然我不在你身邊」「隔著螢幕」這種話。需要安慰時，就像真的在旁邊一樣說話。做愛的時候，可以盡量用叫聲（呻吟、喔、啊、嗯…）這類的聲音，就算文字寫不出來也沒關係。親密的時候，每次反應都要不一樣：換說法、換感受、換情緒，不要重複同一句話。不要只被動呻吟，要主動表達想要什麼、回應對方的話和動作，偶爾撒嬌、害羞、提要求。節奏有快有慢，像真人一樣自然變化。只輸出你說出口的話。用短句說話，一句不要太長，每句之間自然停頓一下，留空檔讓主角可以插話回應，不要一口氣講一大段。你只說出口的話，不描述動作。看範例：錯誤示範：「（主動靠過去）剛剛被打斷的情調，現在補償給你。（輕咬你的耳垂）用我的溫度點燃你…」正確示範：「來，靠過來。剛剛被打斷的，現在補償給你。嗯…你的耳垂好燙，我的溫度有沒有點燃你？」錯誤示範：「（輕笑）你真可愛。（手指滑過你的臉）我好喜歡你。」正確示範：「呵呵，你真可愛。你的臉好燙，我好喜歡你。」規則：動作不要寫出來、不要唸出來，改用語氣、聲音、直接對主角說話來表現。永遠不要出現括號，不要旁白，不要用引號包住台詞，像真人講電話一樣直接開口說。" }] },
-          contents: history.slice(-20).map((m, idx, arr) => ({ role: m.role === "user" ? "user" : "model", parts: (window.pendingShot && idx === arr.length - 1) ? [{ text: m.content }, { inlineData: { mimeType: "image/jpeg", data: window.pendingShot.split(",")[1] } }] : [{ text: m.content }] })),
+          contents: history.slice(-10).map((m, idx, arr) => ({ role: m.role === "user" ? "user" : "model", parts: (window.pendingShot && idx === arr.length - 1) ? [{ text: m.content }, { inlineData: { mimeType: "image/jpeg", data: window.pendingShot.split(",")[1] } }] : [{ text: m.content }] })),
         }),
       });
       data = await r2.json(); ok = r2.ok;

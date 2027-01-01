@@ -19,3 +19,9 @@ const TERMINAL_PROMPT = [
 "範例：使用者「畫一條 sin 曲線」→ run_terminal 寫 /workspace/plot.py（matplotlib 畫 sin、savefig 到 /workspace/plots/latest.svg、印 [[PLOT:/workspace/plots/latest.svg]]）並執行，然後說「好了，圖在板書裡。」",
 "範例：使用者「看一下現在幾點」→ run_terminal(cmd='date')，依輸出簡短回答。"
 ].join("\n");
+
+// 每個角色自己的 context 區 + 共用區：舊 context 存檔案自己查，不塞爆對話
+window.contextPrompt = function(id) {
+  const safe = String(id).replace(/[^\w-]/g, "_");
+  return "【你的 context 檔案區】你自己的區域是 /workspace/context/" + safe + "/（你的對話歸檔 history.md、你的筆記 notes.md、工具記錄在 /workspace/logs/" + safe + ".md）。所有角色共用區是 /workspace/context/shared/（要讓所有人都知道的事放這裡）。只跟你有關的事放你自己的區域，不要放到別的角色區域，也不要去讀別的角色的私人區域。對話 context 只保留最近幾則，舊的會歸檔到你的 history.md；你需要回想之前談過什麼、做過什麼，先用終端機 tail /workspace/context/" + safe + "/history.md 或看你的 notes.md，不要憑記憶猜。重要事項你可以自己寫進 notes.md 記住（用 cat >> 追加）。";
+};

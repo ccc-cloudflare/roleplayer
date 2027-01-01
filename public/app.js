@@ -90,7 +90,18 @@ function addPlayMsg(cls, text, onPlay) {
   chatEl.scrollTop = chatEl.scrollHeight;
   return d;
 }
-function saveHistory() { localStorage.setItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : ""), JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
+function saveHistory() {
+  // 舊對話歸檔到角色自己的 context 區，context 只留最近的
+  if (history.length > 30) {
+    const oldMsgs = history.slice(0, history.length - 12);
+    history = history.slice(-12);
+    const safe = String(current.id).replace(/[^\w-]/g, "_");
+    const text = "\n## 歸檔 " + new Date().toISOString() + "\n" + oldMsgs.map(m => (m.role === "user" ? "主角" : current.name) + "：" + m.content).join("\n") + "\n";
+    const b64 = btoa(unescape(encodeURIComponent(text)));
+    fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cmd: "mkdir -p /workspace/context/" + safe + " /workspace/context/shared && echo " + b64 + " | base64 -d >> /workspace/context/" + safe + "/history.md" }) }).catch(() => {});
+  }
+  localStorage.setItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : ""), JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
 function loadHistory() {
   suppressBoard = true; setTimeout(() => suppressBoard = false, 500);
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : "")) || "[]"); } catch { history = []; }
