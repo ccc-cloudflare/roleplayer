@@ -8,6 +8,7 @@ window.pushBoardHist = function(entry) {
   if (window.boardHist.length > 50) window.boardHist.shift();
   window.boardHistIdx = window.boardHist.length - 1;
   window.updateBoardNav();
+  try { localStorage.setItem("roleplayer-board-hist", JSON.stringify(window.boardHist.slice(-6))); } catch {}
 };
 window.updateBoardNav = function() {
   const back = document.getElementById("board-back"), fwd = document.getElementById("board-fwd");
@@ -24,6 +25,15 @@ window.renderBoardHist = async function() {
   } finally { window.boardRendering = false; window.updateBoardNav(); }
 };
 (() => {
+  // 重新載入時恢復板書歷史（最近 6 版）
+  try {
+    const saved = JSON.parse(localStorage.getItem("roleplayer-board-hist") || "[]");
+    if (saved.length) {
+      window.boardHist = saved.slice(-6);
+      window.boardHistIdx = window.boardHist.length - 1;
+      setTimeout(() => window.renderBoardHist(), 300);
+    }
+  } catch {}
   const back = document.getElementById("board-back"), fwd = document.getElementById("board-fwd");
   if (back) back.onclick = () => { if (window.boardHistIdx > 0) { window.boardHistIdx--; window.renderBoardHist(); } };
   if (fwd) fwd.onclick = () => { if (window.boardHistIdx < window.boardHist.length - 1) { window.boardHistIdx++; window.renderBoardHist(); } };
