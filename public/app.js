@@ -360,15 +360,43 @@ $("#history-close").onclick = () => $("#history-export").close();
 // --- 打字聊天：通話中送文字進 Live；沒通話用 Gemini 文字模型回覆 ---
 let sending = false;
 function updateAvatarVideo() {
-  const base = AVATARS[current.id] || (((current.gender || (["Puck","Charon","Fenrir","Orus"].includes(current.voice) ? "male" : "female")) === "male") ? "avatar-husband" : "avatar-girlfriend");
   const wrap = document.getElementById("photo-wrap");
   const vid = document.getElementById("photo");
-  if (!base) { wrap.style.display = "none"; return; }
+  let img = document.getElementById("photo-img");
+  if (!img) { img = document.createElement("img"); img.id = "photo-img"; img.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"; wrap.appendChild(img); }
   if (localStorage.getItem("roleplayer-photo-show") !== "0") wrap.style.display = "";
   document.getElementById("photo-icon").textContent = current.name;
+  // 角色自訂頭貼（靜態照片或動態影片，存在 Docker /workspace/avatars/，localStorage 記路徑）
+  let custom = null;
+  try { custom = JSON.parse(localStorage.getItem("roleplayer-avatar-" + current.id) || "null"); } catch {}
+  if (custom && custom.path) {
+    const url = "/api/terminal-file?path=" + encodeURIComponent(custom.path) + "&t=" + (custom.t || 0);
+    if (custom.type === "video") {
+      img.style.display = "none"; vid.style.display = "";
+      if (!vid.src.includes(encodeURIComponent(custom.path))) { vid.src = url; vid.poster = ""; vid.play().catch(() => {}); }
+    } else {
+      vid.pause(); vid.style.display = "none";
+      img.src = url; img.style.display = "";
+    }
+    return;
+  }
+  img.style.display = "none"; vid.style.display = "";
+  const base = AVATARS[current.id] || (((current.gender || (["Puck","Charon","Fenrir","Orus"].includes(current.voice) ? "male" : "female")) === "male") ? "avatar-husband" : "avatar-girlfriend");
+  if (!base) { wrap.style.display = "none"; return; }
   const src = "./" + base + ".mp4";
   if (!vid.src.endsWith(base + ".mp4")) { vid.src = src; vid.poster = "./" + base + ".jpg"; vid.play().catch(() => {}); }
 }
+window.setCharacterAvatar = async function(sourcePath) {
+  const ext = (String(sourcePath).match(/\.(png|jpg|jpeg|gif|webp|mp4|webm)$/i) || [])[1];
+  if (!ext) return "頭貼檔案格式不支援（要 png/jpg/gif/webp/mp4/webm）：" + sourcePath;
+  const type = /mp4|webm/i.test(ext) ? "video" : "image";
+  const dest = "/workspace/avatars/" + current.id + "." + ext.toLowerCase();
+  const out = await window.runTerminal("mkdir -p /workspace/avatars && cp '" + String(sourcePath).replace(/'/g, "") + "' '" + dest + "' && ls -la '" + dest + "'");
+  if (/No such|error/i.test(out)) return "換頭貼失敗：" + out.slice(0, 200);
+  localStorage.setItem("roleplayer-avatar-" + current.id, JSON.stringify({ type, path: dest, t: Date.now() }));
+  updateAvatarVideo();
+  return "頭貼已換好並記住（" + (type === "video" ? "動態影片" : "靜態照片") + "），之後打開就是這個頭貼。";
+};
 
 // 頭像顯示/隱藏
 function applyPhotoVis() {
