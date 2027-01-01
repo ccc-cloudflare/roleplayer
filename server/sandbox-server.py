@@ -84,18 +84,21 @@ class H(BaseHTTPRequestHandler):
         if path == "/upload":
             q = parse_qs(urlparse(self.path).query)
             name = (q.get("name") or ["file"])[0]
-            name = re.sub(r"[^\w.\-]+", "_", name.replace(chr(92), "/").split("/")[-1])[:120] or "file"
+            parts = [p for p in name.replace(chr(92), "/").split("/") if p and p not in (".", "..")]
+            sub = re.sub(r"[^\w-]+", "_", parts[0])[:60] if len(parts) > 1 else ""
+            name = re.sub(r"[^\w.\-]+", "_", parts[-1] if parts else "file")[:120] or "file"
+            rel = (sub + "/" + name) if sub else name
             n = int(self.headers.get("content-length", 0))
             if n <= 0 or n > 20 * 1024 * 1024:
                 return self.send_json(413, {"ok": False, "error": "檔案大小不合（上限 20MB）"})
             data = self.rfile.read(n)
             try:
-                dest = user_dir(u) + "/inbox/" + name
-                subprocess.run(["docker", "exec", "roleplayer-sandbox", "mkdir", "-p", user_dir(u) + "/inbox"], capture_output=True, timeout=30)
+                dest = user_dir(u) + "/inbox/" + rel
+                subprocess.run(["docker", "exec", "roleplayer-sandbox", "mkdir", "-p", user_dir(u) + "/inbox/" + sub], capture_output=True, timeout=30)
                 out = subprocess.run(["docker", "exec", "-i", "roleplayer-sandbox", "sh", "-c", "cat > " + dest],
                                      input=data, capture_output=True, timeout=60)
                 return self.send_json(200 if out.returncode == 0 else 500,
-                                      {"ok": out.returncode == 0, "path": "/workspace/inbox/" + name})
+                                      {"ok": out.returncode == 0, "path": "/workspace/inbox/" + rel})
             except Exception as e:
                 return self.send_json(500, {"ok": False, "error": str(e)})
         n = int(self.headers.get("content-length", 0))

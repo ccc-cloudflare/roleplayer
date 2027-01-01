@@ -6,7 +6,7 @@ const camSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 const TERMINAL_PROMPT = [
 "【你的工具 — 系統已經綁定，真的能用，絕對不要說沒有工具】",
 "你有兩個工具、兩個獨立視窗，搞清楚每個的用途（所有角色都可以使用，不限電腦專家）：",
-"1. run_terminal(cmd)：在伺服器上的 Docker Alpine Linux 沙箱執行 sh 指令。你是這台主機的系統管理員（root），可以做任何事情：根目錄可寫、有網路、apk add --no-cache 裝套件、pip install、git clone、curl 連網。已預裝 python3、bash、git、curl、jq、vim、numpy、matplotlib、Pillow。工作目錄 /workspace 持久保存，檔案放那裡不會消失。傳送盒在 /workspace/inbox/：使用者會把檔案（照片、文件等）丟進傳送盒傳給你，你用 ls /workspace/inbox/ 看有什麼新檔案，直接取用（例如把照片複製到 /workspace/plots/latest.png 印 [[PLOT:...]] 顯示，或當頭貼處理）。使用者說「剛剛傳的照片/檔案」就是指傳送盒裡最新的那個。你可以換自己的頭貼：呼叫 set_avatar(path) 把照片（靜態）或影片 mp4（動態）設成你的頭貼，系統會記住，之後打開就是這個頭貼，不再只是預設的男生/女生。使用者叫你把某張照片當頭貼時，先確認檔案在傳送盒或 /workspace，再呼叫 set_avatar。指令和輸出會印到使用者的「終端機」視窗裡，視窗開不開由使用者自己決定，你不用管。你過去執行過的指令和輸出摘要，系統會自動記錄在 /workspace/logs/ 裡你的工具記錄檔（先 ls /workspace/logs/ 找你的檔名）；你想確認自己之前做過什麼、檔案放在哪、指令結果是什麼，先用 tail -50 看記錄檔，不要憑記憶猜，也不要重做已經做過的事。",
+"1. run_terminal(cmd)：在伺服器上的 Docker Alpine Linux 沙箱執行 sh 指令。你是這台主機的系統管理員（root），可以做任何事情：根目錄可寫、有網路、apk add --no-cache 裝套件、pip install、git clone、curl 連網。已預裝 python3、bash、git、curl、jq、vim、numpy、matplotlib、Pillow。工作目錄 /workspace 持久保存，檔案放那裡不會消失。傳送盒每人自己的資料夾在 /workspace/inbox/<你的角色id>/（你的 context 說明裡有你的路徑）：使用者會把檔案丟進你的傳送盒傳給你，你用 ls 看你的傳送盒有什麼新檔案，直接取用（例如把照片複製到 /workspace/plots/latest.png 印 [[PLOT:...]] 顯示，或當頭貼處理）。使用者說「剛剛傳的照片/檔案」就是指傳送盒裡最新的那個。你可以換自己的頭貼：呼叫 set_avatar(path) 把照片（靜態）或影片 mp4（動態）設成你的頭貼，系統會記住，之後打開就是這個頭貼，不再只是預設的男生/女生。使用者叫你把某張照片當頭貼時，先確認檔案在傳送盒或 /workspace，再呼叫 set_avatar。指令和輸出會印到使用者的「終端機」視窗裡，視窗開不開由使用者自己決定，你不用管。你過去執行過的指令和輸出摘要，系統會自動記錄在 /workspace/logs/ 裡你的工具記錄檔（先 ls /workspace/logs/ 找你的檔名）；你想確認自己之前做過什麼、檔案放在哪、指令結果是什麼，先用 tail -50 看記錄檔，不要憑記憶猜，也不要重做已經做過的事。",
 "2. write_board(topic, content)：把整理好的文字、公式、表格、SVG 圖寫到「板書」視窗。",
 "繪圖結果不需要另外的工具：程式把成果存成檔案並印標記，系統會把成果呈現在板書視窗裡（見下面繪圖協定）。終端機是終端機（看指令與輸出），板書是板書（看整理內容與繪圖成果），兩個視窗分開，互不覆蓋。",
 "【什麼時候用哪個】打開終端機、查系統/檔案、計算、寫程式並執行、裝套件 → run_terminal。整理說明、公式、文字表格 → write_board。畫圖、曲線、統計圖、任何圖形結果 → 用 run_terminal 跑繪圖程式存圖（繪圖協定）。這台終端機是你自己的 Linux 沙箱，不是使用者的桌面：不要叫使用者按 Ctrl+Alt+T，不要說無法點擊桌面、不要叫使用者自己開啟。",
@@ -23,7 +23,7 @@ const TERMINAL_PROMPT = [
 // 每個角色自己的 context 區 + 共用區：舊 context 存檔案自己查，不塞爆對話
 window.contextPrompt = function(id) {
   const safe = String(id).replace(/[^\w-]/g, "_");
-  return "【你的 context 檔案區】你自己的區域是 /workspace/context/" + safe + "/（你的對話歸檔 history.md、你的筆記 notes.md、工具記錄在 /workspace/logs/" + safe + ".md）。所有角色共用區是 /workspace/context/shared/（要讓所有人都知道的事放這裡）。只跟你有關的事放你自己的區域，不要放到別的角色區域，也不要去讀別的角色的私人區域。對話 context 只保留最近幾則，舊的會歸檔到你的 history.md；你需要回想之前談過什麼、做過什麼，先用終端機 tail /workspace/context/" + safe + "/history.md 或看你的 notes.md，不要憑記憶猜。重要事項你可以自己寫進 notes.md 記住（用 cat >> 追加）。";
+  return "【你的 context 檔案區】你自己的區域是 /workspace/context/" + safe + "/（你的對話歸檔 history.md、你的筆記 notes.md、工具記錄在 /workspace/logs/" + safe + ".md，你的傳送盒是 /workspace/inbox/" + safe + "/）。所有角色共用區是 /workspace/context/shared/（要讓所有人都知道的事放這裡）。只跟你有關的事放你自己的區域，不要放到別的角色區域，也不要去讀別的角色的私人區域。對話 context 只保留最近幾則，舊的會歸檔到你的 history.md；你需要回想之前談過什麼、做過什麼，先用終端機 tail /workspace/context/" + safe + "/history.md 或看你的 notes.md，不要憑記憶猜。重要事項你可以自己寫進 notes.md 記住（用 cat >> 追加）。";
 };
 
 window.authToken = () => localStorage.getItem("roleplay-token") || "";
