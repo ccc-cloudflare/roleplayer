@@ -84,14 +84,60 @@ async function sendText() {
       if (current.id === "computer-expert") tools.push({ type: "function", function: { name: "run_terminal", description: "在伺服器 Docker Alpine Linux 沙箱執行 sh 指令。呼叫後系統會自動把指令和結果顯示在使用者的終端機視窗，你不需要操作終端機視窗。使用者要打開終端機、查檔案/系統、寫程式執行、裝套件、繪圖存檔時必須呼叫，不要只用文字說你會做。", parameters: { type: "object", properties: { cmd: { type: "string", description: "完整 sh 指令，一次執行完，非互動式，ASCII 引號" } }, required: ["cmd"] } } });
       tools.push({ type: "function", function: { name: "write_board", description: "把整理好的文字、公式、表格、SVG 圖顯示在使用者的板書視窗。使用者要板書/版書/畫上去時必須呼叫，不要只用文字說你會寫。", parameters: { type: "object", properties: { topic: { type: "string", description: "板書主題" }, content: { type: "string", description: "板書內容，Markdown，圖表用 SVG" } }, required: ["topic", "content"] } } });
       window.debugLog("input", "送給模型 " + prov + " / " + tm + "（system+歷史+tools）", { messages: msgs, tools });
+      let streamBubble = null;
+      const showStream = (partial) => {
+        const shown = partial.replace(/<(terminal|board)[\s\S]*$/, "").trim();
+        if (!shown) return;
+        if (!streamBubble) streamBubble = addMsg("ai", shown);
+        else { streamBubble.textContent = shown; chatEl.scrollTop = chatEl.scrollHeight; }
+      };
       const callModel = async (messages, withTools) => {
         const t0 = Date.now();
-        const body = { model: tm, messages };
+        const body = { model: tm, messages, stream: true };
         if (withTools) { body.tools = tools; body.tool_choice = "auto"; }
         const rr = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) });
-        const dd = await rr.json();
-        window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, (Date.now()-t0) + "ms HTTP " + rr.status);
-        return { r: rr, d: dd };
+        const ct = rr.headers.get("content-type") || "";
+        if (!rr.ok || !ct.includes("text/event-stream") || !rr.body) {
+          const dd = await rr.json().catch(() => ({}));
+          window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, (Date.now()-t0) + "ms HTTP " + rr.status + "（非串流）");
+          return { r: rr, d: dd };
+        }
+        // SSE 串流：邊收邊顯示，tool_calls 邊收邊組裝
+        const reader = rr.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "", content = "", firstToken = 0;
+        const toolCalls = [];
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (data === "[DONE]") continue;
+            let chunk; try { chunk = JSON.parse(data); } catch { continue; }
+            const delta = chunk.choices?.[0]?.delta || {};
+            if (delta.content) {
+              if (!firstToken) firstToken = Date.now() - t0;
+              content += delta.content;
+              showStream(content);
+            }
+            for (const tc of (delta.tool_calls || [])) {
+              const i = tc.index ?? toolCalls.length;
+              toolCalls[i] = toolCalls[i] || { id: tc.id || ("call_" + i), type: "function", function: { name: "", arguments: "" } };
+              if (tc.id) toolCalls[i].id = tc.id;
+              if (tc.function?.name) toolCalls[i].function.name += tc.function.name;
+              if (tc.function?.arguments) toolCalls[i].function.arguments += tc.function.arguments;
+            }
+          }
+        }
+        window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, "首字 " + firstToken + "ms，總計 " + (Date.now()-t0) + "ms HTTP " + rr.status + "（串流）");
+        const message = { role: "assistant", content };
+        const tcs = toolCalls.filter(Boolean);
+        if (tcs.length) message.tool_calls = tcs;
+        return { r: rr, d: { choices: [{ message }] } };
       };
       let { r, d } = await callModel(msgs, true);
       if (!r.ok) { window.debugLog("error", prov + " 不接受 tools，改用標籤模式重送", "HTTP " + r.status + " " + JSON.stringify(d).slice(0, 500)); ({ r, d } = await callModel(msgs, false)); }
@@ -115,6 +161,7 @@ async function sendText() {
       }
       if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);
+      if (streamBubble) { streamBubble.remove(); streamBubble = null; }
       addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;

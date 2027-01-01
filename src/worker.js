@@ -382,11 +382,15 @@ export default {
     if (url.pathname === "/api/nvidia" && request.method === "POST") {
       const body = await request.text();
       const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body });
+      const ct = r.headers.get("content-type") || "application/json";
+      if (ct.includes("text/event-stream")) return new Response(r.body, { status: r.status, headers: { "content-type": ct, "cache-control": "no-store" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/minimax" && request.method === "POST") {
       const body = await request.text();
       const r = await fetch("https://api.minimaxi.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body });
+      const ct = r.headers.get("content-type") || "application/json";
+      if (ct.includes("text/event-stream")) return new Response(r.body, { status: r.status, headers: { "content-type": ct, "cache-control": "no-store" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/terminal" && request.method === "POST") {
