@@ -502,7 +502,7 @@ $("#live-call").onclick = () => {
     if (!SR) { setStatus("此瀏覽器不支援語音辨識，請打字"); return; }
     storyRec = new SR(); storyRec.lang = "zh-TW"; storyRec.continuous = true; storyRec.interimResults = false;
     storyRec.onresult = async (e) => { if (window.storyStopped) return; const t = e.results[e.results.length - 1][0].transcript.trim(); if (t) { console.log("[rec] stop"); window.recPaused=true; try{storyRec.abort();}catch{} $("#text").value = t; await sendText(); await new Promise(r=>setTimeout(r,0)); window.recPaused=false; if (storyRec && !window.storyStopped) console.log("[rec] start"); try{storyRec.start();}catch{} } };
-    storyRec.onerror = () => setStatus("語音辨識錯誤"); storyRec.onend = () => { if (storyRec && !window.storyStopped && !window.recPaused) try { storyRec.start(); } catch {} };
+    storyRec.onerror = (e) => { if (e.error === "no-speech" || e.error === "aborted") return; setStatus("語音辨識錯誤：" + e.error + (e.error === "not-allowed" ? "（麥克風權限被拒）" : e.error === "network" ? "（網路問題，稍後自動重試）" : "")); }; storyRec.onend = () => { if (storyRec && !window.storyStopped && !window.recPaused) try { storyRec.start(); } catch {} };
     window.storyStopped = false; if (ttsCtx && ttsCtx.state !== "closed") ttsCtx.resume().catch(()=>{}); storyRec.start(); const b=$("#live-call"); b.textContent="🔴"; b.classList.add("on"); setStatus("🎤 聽你講話中…");
     return;
   }
