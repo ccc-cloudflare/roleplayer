@@ -593,7 +593,8 @@ window.screenshotWindow = async function(win, label) {
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
         const tmp = document.createElement("div");
         const rect = frame.getBoundingClientRect();
-        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:border-box";
+        const vscale = Math.min(rect.width, rect.height) / Math.min(innerWidth, innerHeight);
+        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + (rect.width / vscale) + "px;height:" + (rect.height / vscale) + "px;background:#fff;box-sizing:border-box;zoom:" + vscale;
         const styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
         tmp.innerHTML = "<style>html,body{margin:0;padding:0;height:100%}" + styleText + "</style>" + doc.body.innerHTML;
         document.body.appendChild(tmp);
@@ -601,9 +602,9 @@ window.screenshotWindow = async function(win, label) {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
           await new Promise(res => setTimeout(res, 300));
           // 內容比視窗寬/高時，整份完整截，不要只截一塊
-          tmp.style.width = Math.max(rect.width, tmp.scrollWidth) + "px";
+          tmp.style.width = Math.max(rect.width / vscale, tmp.scrollWidth) + "px";
           await new Promise(res => setTimeout(res, 100));
-          tmp.style.height = Math.max(rect.height, tmp.scrollHeight) + "px";
+          tmp.style.height = Math.max(rect.height / vscale, tmp.scrollHeight) + "px";
           const dataUrl = await window.htmlToImage.toJpeg(tmp, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff", style: { position: "static", left: "0", top: "0", transform: "none" } });
           window.stageScreenshot(dataUrl, label);
           return;
