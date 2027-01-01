@@ -191,7 +191,7 @@ function switchCharacter(id) {window.stopChatWork && window.stopChatWork();if(ty
   stopLive();
   current = characters.find(c => c.id === id) || characters[0];
   localStorage.setItem("roleplayer-current", current.id);
-  renderCharacters(); loadHistory(); window.loadBoardHistFor && window.loadBoardHistFor(current.id); window.loadDebugFor && window.loadDebugFor(); window.loadTermFor && window.loadTermFor(); if (typeof stopVisionTracks === "function") try { stopVisionTracks(); } catch {} const _vp = document.querySelector("#vision-preview"); if (_vp) _vp.style.display = "none"; if (document.querySelector("#inbox-win")?.style.display === "flex") window.refreshInbox && window.refreshInbox(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
+  renderCharacters(); loadHistory(); window.loadBoardHistFor && window.loadBoardHistFor(current.id); window.loadDebugFor && window.loadDebugFor(); window.loadTermFor && window.loadTermFor(); window.syncHistories && window.syncHistories(); if (typeof stopVisionTracks === "function") try { stopVisionTracks(); } catch {} const _vp = document.querySelector("#vision-preview"); if (_vp) _vp.style.display = "none"; if (document.querySelector("#inbox-win")?.style.display === "flex") window.refreshInbox && window.refreshInbox(); setStatus(""); setHashState("chat"); if(typeof showPage==="function")showPage("chat");
 }
 $("#character").onchange=(e)=>{if(e.target.value){current=characters.find(c=>c.id===e.target.value);localStorage.setItem("roleplayer-current",current.id);{const own=SCENARIOS.find(x=>x.hero===current.id);if(own)localStorage.setItem("roleplayer-scenario",own.id);else localStorage.removeItem("roleplayer-scenario");}renderLandingScenarios();}};
 $("#category").onchange = () => { const v=$("#category").value; if(v){const list=characters.filter(CATS.find(([l])=>l===v)[1]); if(list.length&&!list.some(c=>c.id===current.id)){current=list[0];localStorage.setItem("roleplayer-current",current.id);}} renderCharacters(); };
@@ -578,6 +578,31 @@ window.applyAccountSettings = function(settings) {
     } catch {}
   }
 };
+
+window.syncHistories = function() {
+  if (!window.authToken()) return;
+  const all = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("roleplayer-history-")) all[k] = localStorage.getItem(k);
+  }
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(all))));
+  fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+    body: JSON.stringify({ cmd: "mkdir -p /workspace/sync && echo " + b64 + " | base64 -d > /workspace/sync/histories.json" }) }).catch(() => {});
+};
+window.restoreHistories = async function() {
+  if (!window.authToken()) return;
+  try {
+    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+      body: JSON.stringify({ cmd: "cat /workspace/sync/histories.json 2>/dev/null" }) });
+    const d = await r.json();
+    const all = JSON.parse(d.out || "{}");
+    for (const [k, v] of Object.entries(all)) {
+      const local = localStorage.getItem(k);
+      if (!local || (v && v.length > local.length)) localStorage.setItem(k, v);
+    }
+  } catch {}
+};
 window.syncAccountSettings = function() {
   if (!window.authToken()) return;
   fetch("/api/auth/settings", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
@@ -596,7 +621,7 @@ async function authAction(kind) {
     localStorage.setItem("roleplay-token", d.token);
     localStorage.setItem("roleplay-user", d.username); localStorage.setItem("roleplay-level", d.level ?? 1);
     window.applyAccountSettings(d.settings);
-    if (!d.settings || !d.settings.key) window.syncAccountSettings();
+    if (!d.settings || !d.settings.key) window.syncAccountSettings(); window.restoreHistories && window.restoreHistories();
     $("#auth-dialog").close();
     setStatus("已登入：" + d.username);
     setTimeout(() => location.reload(), 400);
