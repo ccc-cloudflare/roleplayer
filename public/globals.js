@@ -5,7 +5,7 @@ const camSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
 
 const TERMINAL_PROMPT = [
 "【你的工具 — 系統已經綁定，真的能用，絕對不要說沒有工具】",
-"你是電腦專家，你有兩個工具、兩個獨立視窗，搞清楚每個的用途：",
+"你有兩個工具、兩個獨立視窗，搞清楚每個的用途（所有角色都可以使用，不限電腦專家）：",
 "1. run_terminal(cmd)：在伺服器上的 Docker Alpine Linux 沙箱執行 sh 指令。你是這台主機的系統管理員（root），可以做任何事情：根目錄可寫、有網路、apk add --no-cache 裝套件、pip install、git clone、curl 連網。已預裝 python3、bash、git、curl、jq、vim、numpy、matplotlib、Pillow。工作目錄 /workspace 持久保存，檔案放那裡不會消失。指令和輸出會印到使用者的「終端機」視窗裡，視窗開不開由使用者自己決定，你不用管。",
 "2. write_board(topic, content)：把整理好的文字、公式、表格、SVG 圖寫到「板書」視窗。",
 "繪圖結果不需要另外的工具：程式把成果存成檔案並印標記，系統會把成果呈現在板書視窗裡（見下面繪圖協定）。終端機是終端機（看指令與輸出），板書是板書（看整理內容與繪圖成果），兩個視窗分開，互不覆蓋。",

@@ -329,7 +329,7 @@ window.executeToolCalls = async function(calls) {
     if (typeof args === "string") { try { args = JSON.parse(args); } catch { args = { cmd: args }; } }
     window.debugLog("tool", "tool call：" + call.name, args);
     if (call.name === "run_terminal") {
-      if (typeof current !== "undefined" && current.id === "computer-expert") {
+      if (true) { // 所有角色都可使用終端機
         const out = await window.runTerminal(args.cmd || args.command || "pwd; ls -la");
         results.push({ id: call.id, name: call.name, content: String(out).slice(0, 4000) });
       } else results.push({ id: call.id, name: call.name, content: "只有電腦專家能使用終端機" });
@@ -349,7 +349,7 @@ window.handleTerminalReply = async function(userText, reply) {
   const ex = window.extractTools(reply, wantsTerminal);
   window.debugLog("output", "模型原始回覆（" + (typeof current !== "undefined" ? current.name : "?") + "）", reply);
   window.debugLog("tool", "工具解析結果", { terminalCmds: ex.terminalCmds, board: ex.board, clean: ex.clean, wantsTerminal, wantsBoard });
-  const isComputer = typeof current !== "undefined" && current.id === "computer-expert";
+  const isComputer = true; // 所有角色都可使用終端機
   let didTerminal = false, didBoard = false;
   if (isComputer && ex.terminalCmds.length) {
     for (const cmd of ex.terminalCmds.slice(0, 3)) await window.runTerminal(cmd);
