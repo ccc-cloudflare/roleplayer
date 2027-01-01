@@ -584,7 +584,7 @@ window.syncHistories = function() {
   const all = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith("roleplayer-history-")) all[k] = localStorage.getItem(k);
+    if (k && (k.startsWith("roleplayer-history-") || k.startsWith("roleplayer-avatar-") || k.startsWith("roleplayer-attrs-"))) all[k] = localStorage.getItem(k);
   }
   fetch("/api/upload?name=" + encodeURIComponent("sync/histories.json"), { method: "POST",
     headers: { "content-type": "application/octet-stream", ...window.authHeaders() }, body: JSON.stringify(all) }).then(r => { if (r.ok) setStatus("☁️ 對話已同步到帳號"); else setStatus("☁️ 同步失敗 HTTP " + r.status); }).catch(e => setStatus("☁️ 同步失敗：" + e.message));
