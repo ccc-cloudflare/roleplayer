@@ -162,6 +162,7 @@ async function sendText() {
       let reply = (msg0.content || "").trim();
       window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", msg0);
       // 測試員說開始測試卻沒呼叫工具：系統催促，必須真的執行
+      if (current.id === "qa-tester" && /開始測試|跑測試|測一下|繼續測試/.test(text)) { window.__qaRunning = true; if (!/繼續測試/.test(text)) window.__qaRounds = 0; }
       for (let nudge = 0; nudge < 2 && current.id === "qa-tester" && /開始測試|跑測試|測一下/.test(text) && !msg0.tool_calls?.length; nudge++) {
         window.debugLog("error", "測試員未呼叫工具，系統催促", reply);
         const msgsN = msgs.concat([{ role: "assistant", content: reply }, { role: "system", content: "你剛才只說要測、沒有呼叫工具，這不算開始。現在立刻呼叫 run_terminal 開始第一項測試（pwd; ls -la），逐項跑完，最後把報告寫到 /workspace/qa/latest.md。不要再只回文字。" }]);
@@ -177,13 +178,13 @@ async function sendText() {
       const convo = msgs.slice();
       const seenCalls = {};
       const toolStart = Date.now();
-      for (let round = 0; round < 12 && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; return; }
+      for (let round = 0; round < (current.id === "qa-tester" ? 40 : 12) && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; return; }
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         const sig = JSON.stringify(calls.map(x => [x.name, x.args]));
         seenCalls[sig] = (seenCalls[sig] || 0) + 1;
-        if (seenCalls[sig] > 2 || Date.now() - toolStart > 180000) {
+        if (seenCalls[sig] > (current.id === "qa-tester" ? 4 : 2) || Date.now() - toolStart > (current.id === "qa-tester" ? 900000 : 180000)) {
           window.debugLog("error", "工具迴圈停止保護", seenCalls[sig] > 2 ? "同一個呼叫重複 3 次" : "總耗時超過 3 分鐘");
-          reply = "我先停在這裡，結果在視窗裡，你看一下再告訴我下一步。";
+          reply = current.id === "qa-tester" ? "這一輪先到這裡，我繼續找下一個問題。" : "我先停在這裡，結果在視窗裡，你看一下再告訴我下一步。";
           msg0 = {};
           break;
         }
@@ -211,7 +212,15 @@ async function sendText() {
       if (stale()) { sending = false; return; }
       addMsg("ai", reply); if(window.wantBoard && !(window.plotShownAt && Date.now() - window.plotShownAt < 120000)){showBoard("板書", reply);} window.wantBoard=false; window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
-      sending = false; return;
+      sending = false;
+      if (current.id === "qa-tester" && window.__qaRunning && !/報告寫好了|測試完成|全部測完/.test(reply)) {
+        window.__qaRounds = (window.__qaRounds || 0) + 1;
+        if (window.__qaRounds <= 8) {
+          setStatus("🧪 測試員繼續測試中（第 " + window.__qaRounds + " 輪）…");
+          setTimeout(() => { if (current.id === "qa-tester" && window.__qaRunning) sendText("繼續測試，不要停。把還沒測的逐項測完，最後把完整報告寫到 /workspace/qa/latest.md，寫完回我「報告寫好了」。"); }, 1500);
+        } else window.__qaRunning = false;
+      }
+      return;
     }
     const model = (localStorage.getItem("roleplayer-text-model") || "gemini-3.5-flash-lite");
     window.debugLog("input", "送給模型 gemini / " + model + "（情境+屬性+工具提示詞+歷史）", "【情境】" + scenarioText() + "\n【屬性】" + attrsPrompt() + (current.id === "computer-expert" ? "\n【終端機工具提示詞】\n" + TERMINAL_PROMPT + "\n" + window.QUALITY_PROMPT + "\n" + window.attachmentListPrompt() : "") + "\n【歷史】\n" + history.slice(-10).map(m => m.role + ": " + m.content).join("\n"));
