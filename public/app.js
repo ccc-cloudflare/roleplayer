@@ -326,7 +326,7 @@ function setMode(fn) {
   const editOpt = document.querySelector('#menu option[value="edit"]');
   if (editOpt) editOpt.style.display = "";
 }
-function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) =>
+function renderHomeCards(){$("#home-cards").innerHTML = FUNCTIONS.map(([sc, hero, emoji, name, desc], i) => [sc, hero, emoji, name, desc, i]).filter(([sc, hero]) => hero !== "qa-tester" || (window.authUser() && parseInt(localStorage.getItem("roleplay-level") || "1") >= 3)).map(([sc, hero, emoji, name, desc, i]) =>
   `<button class="fn-card" data-i="${i}" style="width:160px;height:130px;border:1px solid #b8cce4;border-radius:18px;background:linear-gradient(160deg,#fff,#e3ecf7);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px">
    <span style="font-size:36px">${emoji}</span><span style="font-size:19px;font-weight:700;color:#33507e">${t(name)}</span><span style="font-size:13px;color:#5a7aa8">${t(desc)}</span></button>`).join("");
 document.querySelectorAll(".fn-card").forEach(b => b.onclick = () => {
@@ -584,7 +584,7 @@ async function authAction(kind) {
     const d = await r.json();
     if (!d.ok) { $("#auth-error").textContent = d.error || "失敗"; return; }
     localStorage.setItem("roleplay-token", d.token);
-    localStorage.setItem("roleplay-user", d.username);
+    localStorage.setItem("roleplay-user", d.username); localStorage.setItem("roleplay-level", d.level ?? 1);
     window.applyAccountSettings(d.settings);
     if (!d.settings || !d.settings.key) window.syncAccountSettings();
     $("#auth-dialog").close();
@@ -598,16 +598,49 @@ async function authAction(kind) {
   if (reg) reg.onclick = () => authAction("register");
   if (out) out.onclick = async () => {
     await fetch("/api/auth/logout", { method: "POST", headers: window.authHeaders(), body: "{}" }).catch(() => {});
-    localStorage.removeItem("roleplay-token"); localStorage.removeItem("roleplay-user");
+    localStorage.removeItem("roleplay-token"); localStorage.removeItem("roleplay-user"); localStorage.removeItem("roleplay-level");
     location.reload();
   };
 })();
-window.openAuth = function() {
+window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶", "管理員"];
+window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
+window.openAuth = async function() {
   const u = window.authUser();
-  $("#auth-status").textContent = u ? "目前登入：" + u : "未登入：基本功能可用，終端機/傳送盒需要登入";
+  if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) localStorage.setItem("roleplay-level", d.level); } catch {} }
+  const lv = window.userLevel();
+  $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" : "未登入：基本聊天可用，終端機/傳送盒需要中級以上";
   $("#auth-logout").style.display = u ? "" : "none";
+  $("#admin-panel").style.display = lv >= 4 ? "" : "none";
+  if (lv >= 4) window.loadAdminUsers();
   $("#auth-dialog").showModal();
 };
+window.loadAdminUsers = async function() {
+  const box = $("#admin-users"); box.textContent = "讀取中…";
+  try {
+    const r = await fetch("/api/auth/admin/users", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: "{}" });
+    const d = await r.json();
+    box.innerHTML = "";
+    (d.users || []).forEach(x => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0";
+      const name = document.createElement("span"); name.style.flex = "1";
+      name.textContent = x.username + (x.email ? "（" + x.email + "）" : "");
+      const sel = document.createElement("select");
+      [1,2,3,4].forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = window.LEVEL_NAMES[n]; sel.appendChild(o); });
+      sel.value = x.level;
+      sel.onchange = async () => {
+        await fetch("/api/auth/admin/set-level", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+          body: JSON.stringify({ username: x.username, level: parseInt(sel.value) }) });
+        setStatus("已更新 " + x.username + " 等級");
+      };
+      row.appendChild(name); row.appendChild(sel); box.appendChild(row);
+    });
+  } catch { box.textContent = "讀不到用戶清單"; }
+};
+(() => {
+  const lv = window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
+  if (lv < 2) ["#term-thumb", "#inbox-thumb"].forEach(sel => { const el = document.querySelector(sel); if (el) el.style.display = "none"; });
+})();
 
 (() => {
   const m = location.hash.match(/google-token=([a-f0-9]+)&user=([^&]+)/);

@@ -544,7 +544,13 @@
   "測試員": "測試員",
   "實測系統寫除錯報告": "實測系統寫除錯報告",
   "複製 Markdown": "複製 Markdown",
-  "用 Google 登入": "用 Google 登入"
+  "用 Google 登入": "用 Google 登入",
+  "管理員：用戶等級": "管理員：用戶等級",
+  "未登入": "未登入",
+  "初級用戶": "初級用戶",
+  "中級用戶": "中級用戶",
+  "高級用戶": "高級用戶",
+  "管理員": "管理員"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1201,7 +1207,13 @@
   "測試員": "测试员",
   "實測系統寫除錯報告": "实测系统写除错报告",
   "複製 Markdown": "复制 Markdown",
-  "用 Google 登入": "用 Google 登录"
+  "用 Google 登入": "用 Google 登录",
+  "管理員：用戶等級": "管理员：用户等级",
+  "未登入": "未登录",
+  "初級用戶": "初级用户",
+  "中級用戶": "中级用户",
+  "高級用戶": "高级用户",
+  "管理員": "管理员"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1858,7 +1870,13 @@
   "測試員": "QA Tester",
   "實測系統寫除錯報告": "Test the system, write debug reports",
   "複製 Markdown": "Copy Markdown",
-  "用 Google 登入": "Sign in with Google"
+  "用 Google 登入": "Sign in with Google",
+  "管理員：用戶等級": "Admin: user levels",
+  "未登入": "Guest",
+  "初級用戶": "Basic",
+  "中級用戶": "Standard",
+  "高級用戶": "Premium",
+  "管理員": "Admin"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2515,6 +2533,12 @@
   "測試員": "Testeur",
   "實測系統寫除錯報告": "Tester le système, rapports de débogage",
   "複製 Markdown": "Copier le Markdown",
-  "用 Google 登入": "Se connecter avec Google"
+  "用 Google 登入": "Se connecter avec Google",
+  "管理員：用戶等級": "Admin : niveaux",
+  "未登入": "Invité",
+  "初級用戶": "Basique",
+  "中級用戶": "Standard",
+  "高級用戶": "Premium",
+  "管理員": "Admin"
  }
 }

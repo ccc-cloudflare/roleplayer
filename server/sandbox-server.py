@@ -39,6 +39,12 @@ class H(BaseHTTPRequestHandler):
         c = db(); row = c.execute("SELECT username FROM sessions WHERE token=?", (tok,)).fetchone(); c.close()
         return row[0] if row else None
 
+    def user_level(self, u):
+        if not u: return 0
+        if u == "ccckmit": return 4
+        c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
+        try: return int(json.loads((row[0] if row else "{}") or "{}").get("level", 1))
+        except Exception: return 1
     def do_POST(self):
         path = urlparse(self.path).path
         if path in ("/auth/register", "/auth/login", "/auth/settings", "/auth/logout"):
@@ -53,7 +59,12 @@ class H(BaseHTTPRequestHandler):
                 u = self.auth_user()
                 if not u:
                     c.close(); return self.send_json(401, {"ok": False, "error": "請先登入"})
-                c.execute("UPDATE users SET settings=? WHERE username=?", (json.dumps(body.get("settings") or {}), u))
+                row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone()
+                old_s = json.loads((row[0] if row else "{}") or "{}")
+                new_s = body.get("settings") or {}
+                for k in ("level", "email", "google"):
+                    if k in old_s: new_s[k] = old_s[k]
+                c.execute("UPDATE users SET settings=? WHERE username=?", (json.dumps(new_s), u))
                 c.commit(); c.close(); return self.send_json(200, {"ok": True})
             username = str(body.get("username", "")).strip().lower()
             pw = str(body.get("password", ""))
@@ -78,10 +89,60 @@ class H(BaseHTTPRequestHandler):
                             user_dir(username) + "/inbox", user_dir(username) + "/plots",
                             user_dir(username) + "/context/shared", user_dir(username) + "/logs",
                             user_dir(username) + "/avatars"], capture_output=True, timeout=30)
-            return self.send_json(200, {"ok": True, "token": tok, "username": username, "settings": settings})
+            return self.send_json(200, {"ok": True, "token": tok, "username": username, "settings": settings, "level": self.user_level(username)})
+
+        if path in ("/auth/admin/users", "/auth/admin/set-level"):
+            u = self.auth_user()
+            if self.user_level(u) < 4:
+                return self.send_json(403, {"ok": False, "error": "只有管理員可以"})
+            n = int(self.headers.get("content-length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            c = db()
+            if path == "/auth/admin/set-level":
+                target = str(body.get("username", "")).strip().lower()
+                level = max(1, min(4, int(body.get("level", 1))))
+                row = c.execute("SELECT settings FROM users WHERE username=?", (target,)).fetchone()
+                if not row:
+                    c.close(); return self.send_json(404, {"ok": False, "error": "用戶不存在"})
+                d = json.loads(row[0] or "{}"); d["level"] = level
+                c.execute("UPDATE users SET settings=? WHERE username=?", (json.dumps(d), target))
+                c.commit()
+            users = []
+            for name, st in c.execute("SELECT username,settings FROM users ORDER BY username"):
+                d = json.loads(st or "{}")
+                users.append({"username": name, "email": d.get("email", ""),
+                              "level": 4 if name == "ccckmit" else int(d.get("level", 1))})
+            c.close()
+            return self.send_json(200, {"ok": True, "users": users})
+
+        if path == "/model":
+            u = self.auth_user()
+            if self.user_level(u) < 2:
+                return self.send_json(403, {"ok": False, "error": "中級用戶以上才能用站長的 key，請先填自己的 API key"})
+            n = int(self.headers.get("content-length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            c = db(); row = c.execute("SELECT settings FROM users WHERE username='ccckmit'").fetchone(); c.close()
+            owner = json.loads((row[0] if row else "{}") or "{}")
+            prov = body.get("provider") or owner.get("provider") or "minimax"
+            payload = body.get("body") or {}
+            payload.pop("stream", None)
+            if not payload.get("model") or prov != owner.get("provider"):
+                payload["model"] = owner.get("model") or payload.get("model") or "MiniMax-M3.1-Flash"
+            url = "https://api.minimaxi.com/v1/chat/completions" if prov == "minimax" else "https://integrate.api.nvidia.com/v1/chat/completions"
+            try:
+                req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                    headers={"content-type": "application/json", "authorization": "Bearer " + (owner.get("key") or "")})
+                with urllib.request.urlopen(req, timeout=120) as resp:
+                    return self.send_json(resp.status, json.loads(resp.read()))
+            except urllib.error.HTTPError as e:
+                return self.send_json(e.code, {"ok": False, "error": "站長 key 模型錯誤 HTTP " + str(e.code)})
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)[:200]})
         u = self.auth_user()
         if not u:
             return self.send_json(401, {"ok": False, "error": "請先登入才能使用終端機/傳送盒", "out": "請先登入才能使用終端機/傳送盒"})
+        if self.user_level(u) < 2:
+            return self.send_json(403, {"ok": False, "error": "初級用戶不能使用終端機/傳送盒，請升級", "out": "初級用戶不能使用終端機/傳送盒，請升級"})
         if path == "/upload":
             q = parse_qs(urlparse(self.path).query)
             name = (q.get("name") or ["file"])[0]
@@ -180,7 +241,7 @@ class H(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json(401, {"ok": False})
             c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
-            return self.send_json(200, {"ok": True, "username": u, "settings": json.loads((row[0] if row else "{}") or "{}")})
+            return self.send_json(200, {"ok": True, "username": u, "level": self.user_level(u), "settings": json.loads((row[0] if row else "{}") or "{}")})
         u = self.auth_user()
         if not u:
             self.send_response(401); self.end_headers(); self.wfile.write(b"login required"); return

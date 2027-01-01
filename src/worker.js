@@ -399,6 +399,10 @@ export default {
       if (r.status >= 300 && r.status < 400) return new Response(null, { status: r.status, headers: { location: r.headers.get("location") || "/" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    if (url.pathname === "/api/model" && request.method === "POST") {
+      const r = await fetch("http://127.0.0.1:8798/model", { method: "POST", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body: await request.text() });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
     if (url.pathname === "/api/upload" && request.method === "POST") {
       const name = url.searchParams.get("name") || "file";
       const r = await fetch("http://127.0.0.1:8798/upload?name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": "application/octet-stream", authorization: request.headers.get("authorization") || "" }, body: await request.arrayBuffer() });

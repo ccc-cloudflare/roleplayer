@@ -38,12 +38,12 @@ async function sendText() {
         window.debugLog("input", "故事 callAI 提示詞+輸入", "【system】\n" + sys + "\n【user】\n" + userText);
         if (localStorage.getItem("roleplayer-provider") === "minimax") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "MiniMax-M2";
-          const r = await fetch("/api/minimax", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
+          const r = await window.modelFetch("minimax", { model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] });
           const d = await r.json(); if (!r.ok) { setStatus("MiniMax 錯誤 HTTP "+r.status); return ""; } return (d.choices?.[0]?.message?.content || "").trim();
         }
         if (localStorage.getItem("roleplayer-provider") === "nvidia") {
           const tm = localStorage.getItem("roleplayer-text-model-name") || "z-ai/glm-5.3-flash";
-          const r = await fetch("/api/nvidia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] }) });
+          const r = await window.modelFetch("nvidia", { model: tm, messages: [{ role: "system", content: sys }, { role: "user", content: userText }] });
           const d = await r.json(); if (!r.ok) { console.log("[story] nvidia HTTP", r.status, d); storyLog("nvidia HTTP "+r.status); setStatus("NVIDIA 錯誤 HTTP "+r.status); return ""; } const out2 = (d.choices?.[0]?.message?.content || "").trim(); window.debugLog("output", "故事 callAI 原始回覆（NVIDIA）", out2); return out2;
         }
         let r;
@@ -89,8 +89,8 @@ async function sendText() {
     return;
   }
   try {
-    if (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") {
-      const prov = localStorage.getItem("roleplayer-provider");
+    if ((localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") || (!key && window.canUseOwnerKey())) {
+      const prov = (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") ? localStorage.getItem("roleplayer-provider") : "minimax";
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
       const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + "\n" + TERMINAL_PROMPT + "\n" + window.QUALITY_PROMPT + "\n" + window.attachmentListPrompt() + "\n" + window.contextPrompt(current.id) + (current.id === "qa-tester" ? "\n" + window.godViewPrompt() : "") + "\n只輸出你說出口的話，短句，不要括號旁白。只做使用者這一次的要求，不要重複執行歷史紀錄裡以前做過的任務或指令，除非使用者明確要求再做一次。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
       const msgs = [{ role: "system", content: sys }].concat(history.slice(-10).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
@@ -111,7 +111,7 @@ async function sendText() {
         const t0 = Date.now();
         const body = { model: tm, messages, stream: true };
         if (withTools) { body.tools = tools; body.tool_choice = "auto"; }
-        const rr = await fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) });
+        const rr = await window.modelFetch(prov, body);
         const ct = rr.headers.get("content-type") || "";
         if (!rr.ok || !ct.includes("text/event-stream") || !rr.body) {
           const dd = await rr.json().catch(() => ({}));
