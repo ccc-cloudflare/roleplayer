@@ -145,14 +145,27 @@ async function sendText() {
       let msg0 = d.choices?.[0]?.message || {};
       let reply = (msg0.content || "").trim();
       window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", msg0);
-      // 真正的 tool call：執行並自動顯示，再把結果回給模型講結論（最多兩輪工具）
-      for (let round = 0; round < 6 && msg0.tool_calls?.length; round++) {
+      // 真正的 tool call：執行並自動顯示，再把結果回給模型。保護上限 12 輪：
+      // 防模型無限迴圈（一直呼叫工具不收尾、重複同一個指令、燒時間和額度）。
+      // 另外兩個停止條件：同一個呼叫重複 3 次、總耗時超過 3 分鐘。
+      const convo = msgs.slice();
+      const seenCalls = {};
+      const toolStart = Date.now();
+      for (let round = 0; round < 12 && msg0.tool_calls?.length; round++) {
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
+        const sig = JSON.stringify(calls.map(x => [x.name, x.args]));
+        seenCalls[sig] = (seenCalls[sig] || 0) + 1;
+        if (seenCalls[sig] > 2 || Date.now() - toolStart > 180000) {
+          window.debugLog("error", "工具迴圈停止保護", seenCalls[sig] > 2 ? "同一個呼叫重複 3 次" : "總耗時超過 3 分鐘");
+          reply = "我先停在這裡，結果在視窗裡，你看一下再告訴我下一步。";
+          msg0 = {};
+          break;
+        }
         const results = await window.executeToolCalls(calls);
-        const msgs2 = msgs.concat([{ role: "assistant", content: reply || null, tool_calls: msg0.tool_calls }],
-          results.map(x => ({ role: "tool", tool_call_id: x.id, content: x.content })),
-          [{ role: "system", content: "工具已執行，指令和結果已自動顯示在使用者視窗。現在只用一兩句短句跟使用者溝通結論，不要念指令、程式、輸出或板書內容。需要再執行就再呼叫工具。" }]);
-        window.debugLog("input", "工具結果回給模型 " + prov + " / " + tm, results);
+        convo.push({ role: "assistant", content: reply || null, tool_calls: msg0.tool_calls },
+          ...results.map(x => ({ role: "tool", tool_call_id: x.id, content: x.content })));
+        const msgs2 = convo.concat([{ role: "system", content: "工具已執行，指令和結果已自動顯示在使用者視窗。還沒完成就繼續呼叫工具；完成了就只用一兩句短句跟使用者溝通結論，不要念指令、程式、輸出或板書內容。" }]);
+        window.debugLog("input", "工具結果回給模型 " + prov + " / " + tm + "（第 " + (round + 1) + " 輪）", results);
         ({ r, d } = await callModel(msgs2, true));
         if (!r.ok) { reply = reply || "好了，結果在視窗裡。"; break; }
         msg0 = d.choices?.[0]?.message || {};
