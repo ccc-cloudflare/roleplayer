@@ -396,6 +396,12 @@ window.executeToolCalls = async function(calls) {
         const out = await window.runTerminal(args.cmd || args.command || "pwd; ls -la");
         results.push({ id: call.id, name: call.name, content: String(out).slice(0, 4000) });
       } else results.push({ id: call.id, name: call.name, content: "只有電腦專家能使用終端機" });
+    } else if (call.name === "search_web") {
+      const q = args.query || args.q || "";
+      showBoard("Bing 搜尋：" + q, `<iframe src="https://www.bing.com/search?mkt=zh-TW&setlang=zh-Hant&q=${encodeURIComponent(q)}" style="width:100%;height:70vh;border:none;border-radius:8px"></iframe>`);
+      let items = [];
+      try { const r = await fetch("/api/search?q=" + encodeURIComponent(q)); items = (await r.json()).items || []; } catch {}
+      results.push({ id: call.id, name: call.name, content: items.length ? items.map((it, i) => `${i + 1}. ${it.title}\n${it.snippet}\n${it.url}`).join("\n\n") : "Bing 搜尋頁已開在板書，使用者看得到結果；你這邊沒有摘要，請根據常識回答或請使用者看板書" });
     } else if (call.name === "set_avatar") {
       const msg = await window.setCharacterAvatar(args.path || args.source || args.file || "");
       results.push({ id: call.id, name: call.name, content: msg });
