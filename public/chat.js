@@ -1,4 +1,17 @@
+
+window.armContinueTimer = function() {
+  clearTimeout(window.__continueTimer);
+  if (localStorage.getItem("roleplayer-continue") !== "1") return;
+  const charId = current.id;
+  window.__continueTimer = setTimeout(() => {
+    if (current.id !== charId || sending) return;
+    if (localStorage.getItem("roleplayer-continue") !== "1") return;
+    const input = $("#text"); input.value = "（我先聽你講，你接著說）";
+    sendText();
+  }, 30000);
+};
 async function sendText() {
+  clearTimeout(window.__continueTimer);
   const myGen = ++window.chatGen; window.storyStopped = false;
   const stale = () => myGen !== window.chatGen;
   const input = $("#text");
@@ -213,6 +226,7 @@ async function sendText() {
       addMsg("ai", reply); if(window.wantBoard && !(window.plotShownAt && Date.now() - window.plotShownAt < 120000)){showBoard("板書", reply);} window.wantBoard=false; window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false;
+      window.armContinueTimer && window.armContinueTimer();
       if (current.id === "qa-tester" && window.__qaRunning && !/報告寫好了|測試完成|全部測完/.test(reply)) {
         window.__qaRounds = (window.__qaRounds || 0) + 1;
         if (window.__qaRounds <= 8) {
