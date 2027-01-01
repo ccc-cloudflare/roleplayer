@@ -44,7 +44,7 @@ function stopVisionTracks() {
   if (vision.audioCtx) { vision.audioCtx.close().catch(() => {}); vision.audioCtx = null; }
   if (vision.geoWatch != null) { navigator.geolocation?.clearWatch(vision.geoWatch); vision.geoWatch = null; }
   if (vision.orientHandler) { removeEventListener("deviceorientationabsolute", vision.orientHandler); removeEventListener("deviceorientation", vision.orientHandler); vision.orientHandler = null; }
-  $("#vision-preview").style.display = "none"; const vt = $("#vision-thumb"); if (vt) vt.style.display = "";
+  $("#vision-preview").style.display = "none"; const vt = $("#vision-thumb"); if (vt) vt.style.display = ""; const sb = $("#shot-btn"); if (sb) sb.style.display = "none";
 }
 async function setVision(mode) {
   stopVisionTracks(); vision.mode = mode;
@@ -90,6 +90,7 @@ async function setVision(mode) {
   addEventListener("deviceorientationabsolute", vision.orientHandler);
   addEventListener("deviceorientation", vision.orientHandler);
   const cv = $("#vision-preview"); cv.style.display = mode === "audio" ? "none" : "";
+  const sb = $("#shot-btn"); if (sb) sb.style.display = mode === "audio" ? "none" : "";
   const draw = () => {
     const ctx2 = cv.getContext("2d");
     if (vision.screenVid) {
@@ -100,12 +101,7 @@ async function setVision(mode) {
       cv.width = 1280; cv.height = 960;
       ctx2.drawImage(vision.camVid, 0, 0, 1280, 960);
     } else return;
-    if (live && live.ws.readyState === 1 && !live.aiTurn && !live.sources.size && Date.now() - (live.lastTurnEnd || 0) > 1500) cv.toBlob(async (blob) => {
-      if (!blob || !live || live.ws.readyState !== 1) return;
-      const buf = new Uint8Array(await blob.arrayBuffer());
-      let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
-      live.ws.send(JSON.stringify({ realtimeInput: { video: { data: btoa(bin), mimeType: "image/jpeg" } } }));
-    }, "image/jpeg", 0.85);
+    // 不再定時送圖（省 token）：只有使用者按 📸 截圖時才送一張
     if (live && live.ws.readyState === 1 && !live.aiTurn && current.id === "navigator" && vision.pos && Date.now() - vision.lastLocSent > 15000) {
       vision.lastLocSent = Date.now();
       const dirs = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
@@ -114,9 +110,38 @@ async function setVision(mode) {
       live.ws.send(JSON.stringify({ realtimeInput: { text: `（系統訊息：主角目前位置 緯度 ${vision.pos.latitude.toFixed(5)}、經度 ${vision.pos.longitude.toFixed(5)}${headTxt}）` } }));
     }
   };
-  draw(); vision.timer = setInterval(draw, 3000);
-  if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: mode === "audio" ? "（系統訊息：主角只分享聲音，你聽得到聲音，但看不到任何畫面，不要說你看到畫面）" : "（系統訊息：主角開啟了畫面分享，你現在看得到即時畫面了。影片的旁白和聲音是背景，不要回應影片旁白、不要一直評論影片在播放，安靜陪主角看，主角問你才回答）" } }));
-  setStatus(mode === "audio" ? "🔊 聲音分享中（AI 只聽得到聲音，看不到畫面）" : "👁️ 畫面分享中" + (vision.screen?.getAudioTracks().length ? "（含分頁音訊，AI 聽得到影片聲音）" : "") + "（通話時每三秒截圖一張給 AI，AI 講話時暫停送圖）");
+  draw(); vision.timer = setInterval(draw, 1000); // 本機預覽更新，不送 API
+  if (live && live.ws.readyState === 1) live.ws.send(JSON.stringify({ realtimeInput: { text: mode === "audio" ? "（系統訊息：主角只分享聲音，你聽得到聲音，但看不到任何畫面，不要說你看到畫面）" : "（系統訊息：主角開啟了畫面分享，但你不會自動收到畫面；主角按截圖按鈕時你才會收到一張截圖。影片的旁白和聲音是背景，不要回應影片旁白）" } }));
+  setStatus(mode === "audio" ? "🔊 聲音分享中（AI 只聽得到聲音，看不到畫面）" : "👁️ 畫面分享中" + (vision.screen?.getAudioTracks().length ? "（含分頁音訊，AI 聽得到影片聲音）" : "") + "（預覽只在本機顯示；按右邊 📸 才截圖送給 AI，不定時送圖省 token）");
 }
 
 
+
+window.captureScreenshot = function() {
+  const cv = $("#vision-preview");
+  if (!vision.camVid && !vision.screenVid) { setStatus("還沒分享畫面，先按眼睛選分享鏡頭或視窗"); return; }
+  const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+  const b64 = dataUrl.split(",")[1];
+  // 聊天裡顯示縮圖（不存進歷史，避免 localStorage 爆掉）
+  try {
+    const d = document.createElement("div"); d.className = "msg user";
+    d.innerHTML = "📸 截圖<br>";
+    const img = document.createElement("img"); img.src = dataUrl;
+    img.style.cssText = "max-width:240px;border-radius:10px;display:block;margin-top:4px";
+    d.appendChild(img); chatEl.appendChild(d); chatEl.scrollTop = chatEl.scrollHeight;
+  } catch {}
+  window.debugLog && window.debugLog("input", "截圖送給 AI", Math.round(b64.length * 3 / 4 / 1024) + " KB");
+  if (live && live.ws.readyState === 1) {
+    live.ws.send(JSON.stringify({ realtimeInput: { video: { data: b64, mimeType: "image/jpeg" } } }));
+    live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角剛按了截圖按鈕，上一張就是截圖。請看截圖內容回應主角，只描述真的看到的，不要編造）" } }));
+    setStatus("📸 截圖已送給 AI");
+    return;
+  }
+  // 文字模式：附在下一則訊息送出，並自動送一句預設問題
+  window.pendingShot = dataUrl;
+  const box = $("#text");
+  if (box && !box.value.trim()) box.value = "請看這張截圖，告訴我你看到什麼。";
+  setStatus("📸 截圖已附上，送出中…");
+  sendText();
+};
+(() => { const b = $("#shot-btn"); if (b) b.onclick = () => window.captureScreenshot(); })();
