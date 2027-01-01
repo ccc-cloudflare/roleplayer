@@ -161,6 +161,16 @@ async function sendText() {
       let msg0 = d.choices?.[0]?.message || {};
       let reply = (msg0.content || "").trim();
       window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", msg0);
+      // 測試員說開始測試卻沒呼叫工具：系統催促，必須真的執行
+      for (let nudge = 0; nudge < 2 && current.id === "qa-tester" && /開始測試|跑測試|測一下/.test(text) && !msg0.tool_calls?.length; nudge++) {
+        window.debugLog("error", "測試員未呼叫工具，系統催促", reply);
+        const msgsN = msgs.concat([{ role: "assistant", content: reply }, { role: "system", content: "你剛才只說要測、沒有呼叫工具，這不算開始。現在立刻呼叫 run_terminal 開始第一項測試（pwd; ls -la），逐項跑完，最後把報告寫到 /workspace/qa/latest.md。不要再只回文字。" }]);
+        ({ r, d } = await callModel(msgsN, true));
+        if (!r.ok) break;
+        msg0 = d.choices?.[0]?.message || {};
+        reply = (msg0.content || "").trim() || reply;
+        window.debugLog("output", "模型原始回覆（催促後）" + prov + " / " + tm, msg0);
+      }
       // 真正的 tool call：執行並自動顯示，再把結果回給模型。保護上限 12 輪：
       // 防模型無限迴圈（一直呼叫工具不收尾、重複同一個指令、燒時間和額度）。
       // 另外兩個停止條件：同一個呼叫重複 3 次、總耗時超過 3 分鐘。
