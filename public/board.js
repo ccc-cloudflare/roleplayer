@@ -297,9 +297,10 @@ window.extractTools = function(reply, allowCodeFence) {
   if (!terminalCmds.length && allowCodeFence) for (const m of text.matchAll(/^\$\s+(.+)$/gim)) addCmd(m[1]);
   // 清理：拿掉所有工具標記/特殊 token/工具本體，剩下的才是要說的話
   let clean = text
-    .replace(/<mm:think>[\s\S]*?<\/mm:think>/gi, "")
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/<\/?(mm:think|think|thinking|reasoning)[^>]*>/gi, "")
+    .replace(/<(\w+:)?(think|thinking|reasoning|thought|reflection)>[\s\S]*?<\/(\w+:)?\2>/gi, "")
+    .replace(/\[(think|thinking|reasoning)\][\s\S]*?\[\/(think|thinking|reasoning)\]/gi, "")
+    .replace(/<\|?(\w+:)?(think|thinking|reasoning|thought)\|?>/gi, "")
+    .replace(/<\/?(\w+:)?(think|thinking|reasoning|thought|reflection)[^>]*>/gi, "")
     .replace(/<(terminal|cmd|command|shell|run_terminal|board|whiteboard|write_board|tool_call|function_call|function_calls)(\s[^>]*)?>[\s\S]*?<\/\1>/gi, "")
     .replace(/<invoke[^>]*>[\s\S]*?<\/invoke>/gi, "")
     .replace(/<function(?:\s+name)?=["']?[\w.-]+["']?>[\s\S]*?<\/function>/gi, "")
