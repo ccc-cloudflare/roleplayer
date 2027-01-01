@@ -26,7 +26,7 @@ async function sendText() {
     return;
   }
   const key = liveKey();
-  if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
+  if (!key && !(window.canUseOwnerKey && window.canUseOwnerKey())) { setStatus("先登入或填 API key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
   window.wantBoard = /板書|版書/.test(text);
   // 最近截圖直接上板書：程式顯示，不叫模型重演歷史指令找照片
