@@ -130,7 +130,7 @@ window.showPlot = async function(path) {
       img.alt = path;
       body.appendChild(img);
     }
-    window.lastPlotPath = path;
+    window.lastPlotPath = path; window.plotShownAt = Date.now();
     const cap = document.createElement("div");
     cap.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
     cap.textContent = path;
@@ -353,6 +353,10 @@ window.executeToolCalls = async function(calls) {
       const msg = await window.setCharacterAvatar(args.path || args.source || args.file || "");
       results.push({ id: call.id, name: call.name, content: msg });
     } else if (call.name === "write_board") {
+      if (window.plotShownAt && Date.now() - window.plotShownAt < 120000) {
+        results.push({ id: call.id, name: call.name, content: "板書已有繪圖成果，不要覆蓋；直接用一句話回覆使用者即可" });
+        continue;
+      }
       showBoard(args.topic || args.title || "板書", args.content || args.text || "");
       window.wantBoard = false;
       results.push({ id: call.id, name: call.name, content: "已顯示在板書視窗" });

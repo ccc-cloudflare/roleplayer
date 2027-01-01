@@ -195,7 +195,7 @@ async function sendText() {
       if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);
       if (streamBubble) { streamBubble.remove(); streamBubble = null; }
-      addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
+      addMsg("ai", reply); if(window.wantBoard && !(window.plotShownAt && Date.now() - window.plotShownAt < 120000)){showBoard("板書", reply);} window.wantBoard=false; window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;
     }
