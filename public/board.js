@@ -593,18 +593,22 @@ window.screenshotWindow = async function(win, label) {
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
         const tmp = document.createElement("div");
         const rect = frame.getBoundingClientRect();
-        const vscale = Math.min(rect.width, rect.height) / Math.min(innerWidth, innerHeight);
-        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + (rect.width / vscale) + "px;height:" + (rect.height / vscale) + "px;background:#fff;box-sizing:border-box;zoom:" + vscale;
-        const styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
+        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:border-box";
+        let styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
+        styleText = styleText
+          .replace(/([\d.]+)vmin/g, (m, n) => (parseFloat(n) * Math.min(rect.width, rect.height) / 100) + "px")
+          .replace(/([\d.]+)vmax/g, (m, n) => (parseFloat(n) * Math.max(rect.width, rect.height) / 100) + "px")
+          .replace(/([\d.]+)vw/g, (m, n) => (parseFloat(n) * rect.width / 100) + "px")
+          .replace(/([\d.]+)vh/g, (m, n) => (parseFloat(n) * rect.height / 100) + "px");
         tmp.innerHTML = "<style>html,body{margin:0;padding:0;height:100%}" + styleText + "</style>" + doc.body.innerHTML;
         document.body.appendChild(tmp);
         try {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
           await new Promise(res => setTimeout(res, 300));
           // 內容比視窗寬/高時，整份完整截，不要只截一塊
-          tmp.style.width = Math.max(rect.width / vscale, tmp.scrollWidth) + "px";
+          tmp.style.width = Math.max(rect.width, tmp.scrollWidth) + "px";
           await new Promise(res => setTimeout(res, 100));
-          tmp.style.height = Math.max(rect.height / vscale, tmp.scrollHeight) + "px";
+          tmp.style.height = Math.max(rect.height, tmp.scrollHeight) + "px";
           const dataUrl = await window.htmlToImage.toJpeg(tmp, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff", style: { position: "static", left: "0", top: "0", transform: "none" } });
           window.stageScreenshot(dataUrl, label);
           return;
