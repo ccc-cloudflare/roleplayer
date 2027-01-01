@@ -87,3 +87,11 @@ window.modelFetch = async function(prov, body) {
   if (window.canUseOwnerKey()) return fetch("/api/model", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ provider: prov, body }) });
   throw new Error("請先在帳戶設定填自己的 API key（登入後可用站長的 key，依等級用量）");
 };
+
+window.toolsAllowed = () => localStorage.getItem("roleplayer-tools-off") !== "1";
+try {
+  const _tt = document.querySelector("#tools-toggle");
+  const _updT = () => { _tt.textContent = window.toolsAllowed() ? "🧰" : "🚫"; _tt.style.opacity = window.toolsAllowed() ? "1" : "0.6"; _tt.title = window.toolsAllowed() ? "AI 工具：開（點我關閉）" : "AI 工具：關（點我開啟）"; };
+  _updT();
+  _tt.onclick = () => { localStorage.setItem("roleplayer-tools-off", window.toolsAllowed() ? "1" : "0"); _updT(); setStatus(window.toolsAllowed() ? "🧰 AI 可以使用工具" : "🚫 AI 不使用工具"); };
+} catch {}

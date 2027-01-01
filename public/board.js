@@ -385,7 +385,7 @@ window.terminalFallbackCmd = function(text) {
   return "pwd; ls -la";
 };
 // 真正的 tool call 執行：模型呼叫 run_terminal/write_board，系統自動顯示在終端機/板書視窗
-window.executeToolCalls = async function(calls) {
+window.executeToolCalls = async function(calls) { if (!window.toolsAllowed()) return calls.map(c => ({ id: c.id, name: c.name, content: "使用者已關閉工具，請直接用文字回答，不要使用工具。" }));
   const results = [];
   for (const call of (calls || []).slice(0, 3)) {
     let args = call.args || {};
