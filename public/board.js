@@ -589,7 +589,7 @@ window.screenshotWindow = async function(win, label) {
   // 畫面擷取：截到的就是使用者眼睛看到的區域（板書 iframe 捲動位置讀不到時最準）
   if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false, preferCurrentTab: true, selfBrowserSurface: "include" });
       const track = stream.getVideoTracks()[0];
       const video = document.createElement("video");
       video.srcObject = stream; video.muted = true;
