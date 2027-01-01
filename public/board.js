@@ -76,8 +76,14 @@ $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#
 
 const EDGE_FALLBACK = { Aoede:"zh-TW-HsiaoChenNeural", Kore:"zh-TW-HsiaoYuNeural", Leda:"zh-TW-HsiaoChenNeural", Sulafat:"zh-TW-HsiaoYuNeural", Zephyr:"zh-TW-HsiaoChenNeural", Puck:"zh-TW-YunJheNeural", Charon:"zh-TW-YunJheNeural", Fenrir:"zh-TW-YunJheNeural", Orus:"zh-TW-YunJheNeural" };
 const STORY_COLORS = {"掌櫃":"#f3e2c7","歌女":"#f7d9e3","俠客":"#d7e8d0","書生":"#d9ecf7","捕快":"#e2e2e2","店小二":"#fde8c8","老闆娘":"#f7d9e3","武士":"#e2e2e2","町娘":"#eadcf7","浪人":"#d7e8d0","商人":"#f3e2c7","船長":"#f3e2c7","大副":"#d9ecf7","航海士":"#eadcf7","水手":"#d7e8d0","俘虜":"#f7d9e3","女海盜":"#eadcf7","女廚師":"#fde8c8","莊園主人":"#f3e2c7","女主人":"#f7d9e3","女僕":"#d9ecf7","管家":"#e2e2e2","女廚工":"#fde8c8","騎士":"#d7e8d0","園丁":"#e6f2d9","大小姐":"#eadcf7","旁白":"#eeeeee"};
-const termEntries = [];
-window.saveWinRect = function(win, storageKey) {
+let termEntries = [];
+window.charKey = (base) => base + "-" + (typeof current !== "undefined" && current ? current.id : "default");
+window.loadTermFor = function() {
+  try { termEntries = JSON.parse(localStorage.getItem(window.charKey("roleplayer-term-entries")) || "[]"); } catch { termEntries = []; }
+  if (typeof renderTerminal === "function") renderTerminal();
+};
+window.saveTerm = function() { try { localStorage.setItem(window.charKey("roleplayer-term-entries"), JSON.stringify(termEntries.slice(-50))); } catch {} };
+window.saveWinRect = function(win, storageKey) { storageKey = window.charKey(storageKey);
   const r = win.getBoundingClientRect();
   try { localStorage.setItem(storageKey, JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); } catch {}
 };
@@ -87,7 +93,7 @@ window.makeResizable = function(win, storageKey) {
   grip.style.cssText = "position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#5a7aa8 50%);border-radius:0 0 14px 0;z-index:2";
   win.appendChild(grip);
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    const saved = JSON.parse(localStorage.getItem(window.charKey(storageKey)) || "null");
     if (saved) {
       if (saved.width) win.style.width = saved.width + "px";
       if (saved.height) win.style.height = saved.height + "px";
@@ -130,7 +136,7 @@ function renderTerminal() {
   const thumb = $("#term-thumb");
   if (thumb && win.style.display !== "flex") thumb.style.background = "#c05621";
 }
-window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); renderTerminal(); };
+window.showTerminal = function(cmd, out){ termEntries.push({ cmd, out }); window.saveTerm(); renderTerminal(); };
 $("#term-thumb").onclick = () => {
   const win = window.ensureTermWin();
   const thumb = $("#term-thumb"); if (thumb) thumb.style.background = "transparent";
@@ -187,7 +193,7 @@ window.runTerminal = async function(cmd) {
     .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
     .slice(0, 20000) || "pwd; ls -la";
   const entry = { cmd, out: "（執行中…）" };
-  termEntries.push(entry); renderTerminal();
+  termEntries.push(entry); window.saveTerm(); renderTerminal();
   try {
     const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ cmd }) });
     const d = await r.json().catch(() => ({}));
