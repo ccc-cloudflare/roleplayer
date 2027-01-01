@@ -133,7 +133,7 @@ async function sendText() {
             }
           }
         }
-        window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, "首字 " + firstToken + "ms，總計 " + (Date.now()-t0) + "ms HTTP " + rr.status + "（串流）");
+        window.debugLog("info", "模型呼叫耗時 " + prov + " / " + tm, (firstToken ? "首字 " + firstToken + "ms" : "無文字（工具呼叫）") + "，總計 " + (Date.now()-t0) + "ms HTTP " + rr.status + "（串流）");
         const message = { role: "assistant", content };
         const tcs = toolCalls.filter(Boolean);
         if (tcs.length) message.tool_calls = tcs;
@@ -146,7 +146,7 @@ async function sendText() {
       let reply = (msg0.content || "").trim();
       window.debugLog("output", "模型原始回覆 " + prov + " / " + tm + "（HTTP " + r.status + "）", msg0);
       // 真正的 tool call：執行並自動顯示，再把結果回給模型講結論（最多兩輪工具）
-      for (let round = 0; round < 2 && msg0.tool_calls?.length; round++) {
+      for (let round = 0; round < 6 && msg0.tool_calls?.length; round++) {
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         const results = await window.executeToolCalls(calls);
         const msgs2 = msgs.concat([{ role: "assistant", content: reply || null, tool_calls: msg0.tool_calls }],
@@ -158,6 +158,12 @@ async function sendText() {
         msg0 = d.choices?.[0]?.message || {};
         reply = (msg0.content || "").trim() || reply;
         window.debugLog("output", "模型原始回覆（工具後）" + prov + " / " + tm, msg0);
+      }
+      if (msg0.tool_calls?.length) {
+        // 到輪數上限也不能丟掉最後的工具呼叫，執行完再回覆
+        const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
+        await window.executeToolCalls(calls);
+        reply = reply || "好了，結果在視窗裡。";
       }
       if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);

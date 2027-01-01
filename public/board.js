@@ -94,6 +94,7 @@ window.showPlot = async function(path) {
     const win = $("#board-win"), body = $("#board-body");
     if (!win || !body) return false;
     $("#board-title").textContent = "📝 板書：繪圖結果";
+    window.wantBoard = false;
     body.innerHTML = "";
     if (/\.html?$/i.test(path)) {
       const frame = document.createElement("iframe");
