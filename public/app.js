@@ -222,7 +222,9 @@ $("#clear").onclick = () => {
     history = []; loadHistory(); return;
   }
   if (!confirm(`清除與「${current.name}」的對話記錄？`)) return;
-  history = []; saveHistory(); loadHistory();
+  history = []; saveHistory();
+  if (window.authToken && window.authToken()) fetch("/api/auth/history-clear", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ char_id: current.id }) }).catch(() => {});
+  loadHistory();
 };
 
 // --- 自訂角色 ---
