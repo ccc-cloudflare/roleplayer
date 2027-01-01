@@ -117,7 +117,7 @@ window.ensureTermWin = function() {
   win.style.cssText = "display:none;position:fixed;left:12px;top:64px;width:min(460px,92vw);height:45vh;min-width:220px;min-height:140px;max-width:96vw;max-height:85vh;background:#10151c;border:1px solid #33404f;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column";
   win.innerHTML = '<div id="term-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#2b3542,#1d2530);color:#fff;cursor:move;touch-action:none;flex:none"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖥️ 終端機</span><button id="term-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div><pre id="term-body" style="overflow:auto;padding:12px 14px;flex:1;margin:0;color:#d7e3f2;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></pre>';
   document.body.appendChild(win);
-  win.querySelector("#term-shot").onclick = () => window.screenshotWindow(win, "終端機");
+  const _ts = win.querySelector("#term-shot"); if (_ts) _ts.onclick = () => window.screenshotWindow(win, "終端機");
   win.querySelector("#term-close").onclick = () => { win.style.display = "none"; };
   const head = win.querySelector("#term-head");
   let drag = null;
