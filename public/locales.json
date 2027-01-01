@@ -532,7 +532,9 @@
   "截圖送給 AI": "截圖送給 AI",
   "截圖這個視窗": "截圖這個視窗",
   "送給 AI": "送給 AI",
-  "傳送盒": "傳送盒"
+  "傳送盒": "傳送盒",
+  "上一頁": "上一頁",
+  "下一頁": "下一頁"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1177,7 +1179,9 @@
   "截圖送給 AI": "截图送给 AI",
   "截圖這個視窗": "截图这个窗口",
   "送給 AI": "送给 AI",
-  "傳送盒": "传送盒"
+  "傳送盒": "传送盒",
+  "上一頁": "上一页",
+  "下一頁": "下一页"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1822,7 +1826,9 @@
   "截圖送給 AI": "Screenshot to AI",
   "截圖這個視窗": "Screenshot this window",
   "送給 AI": "Send to AI",
-  "傳送盒": "Transfer Box"
+  "傳送盒": "Transfer Box",
+  "上一頁": "Back",
+  "下一頁": "Forward"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2467,6 +2473,8 @@
   "截圖送給 AI": "Capture pour l'IA",
   "截圖這個視窗": "Capturer cette fenêtre",
   "送給 AI": "Envoyer à l'IA",
-  "傳送盒": "Boîte de transfert"
+  "傳送盒": "Boîte de transfert",
+  "上一頁": "Retour",
+  "下一頁": "Suivant"
  }
 }

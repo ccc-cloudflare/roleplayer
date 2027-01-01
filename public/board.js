@@ -1,6 +1,36 @@
 function hideBoard(){ const w=$("#board-win"); if(w) w.style.display="none"; const t=$("#board-thumb"); if(t) t.style.display=""; document.body.classList.remove("board-open"); }
+// 板書歷史：像瀏覽器上一頁/下一頁
+window.boardHist = []; window.boardHistIdx = -1; window.boardRendering = false;
+window.pushBoardHist = function(entry) {
+  if (window.boardRendering) return;
+  window.boardHist = window.boardHist.slice(0, window.boardHistIdx + 1);
+  window.boardHist.push(entry);
+  if (window.boardHist.length > 50) window.boardHist.shift();
+  window.boardHistIdx = window.boardHist.length - 1;
+  window.updateBoardNav();
+};
+window.updateBoardNav = function() {
+  const back = document.getElementById("board-back"), fwd = document.getElementById("board-fwd");
+  if (back) back.style.opacity = window.boardHistIdx > 0 ? "1" : ".4";
+  if (fwd) fwd.style.opacity = window.boardHistIdx < window.boardHist.length - 1 ? "1" : ".4";
+};
+window.renderBoardHist = async function() {
+  const entry = window.boardHist[window.boardHistIdx];
+  if (!entry) return;
+  window.boardRendering = true;
+  try {
+    if (entry.kind === "plot") await window.showPlot(entry.path);
+    else showBoard(entry.topic, entry.content);
+  } finally { window.boardRendering = false; window.updateBoardNav(); }
+};
+(() => {
+  const back = document.getElementById("board-back"), fwd = document.getElementById("board-fwd");
+  if (back) back.onclick = () => { if (window.boardHistIdx > 0) { window.boardHistIdx--; window.renderBoardHist(); } };
+  if (fwd) fwd.onclick = () => { if (window.boardHistIdx < window.boardHist.length - 1) { window.boardHistIdx++; window.renderBoardHist(); } };
+})();
 function showBoard(topic, content) {
   if (suppressBoard) return;
+  window.pushBoardHist({ kind: "board", topic, content });
   const win = $("#board-win");
   $("#board-title").textContent = "📝 板書" + (topic ? "：" + topic : "");
   window.debugLog && window.debugLog("tool", "板書顯示：" + (topic || ""), content || "");
@@ -130,7 +160,7 @@ window.showPlot = async function(path) {
       img.alt = path;
       body.appendChild(img);
     }
-    window.lastPlotPath = path; window.plotShownAt = Date.now();
+    window.lastPlotPath = path; window.plotShownAt = Date.now(); window.pushBoardHist({ kind: "plot", path });
     const cap = document.createElement("div");
     cap.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
     cap.textContent = path;
