@@ -102,9 +102,9 @@ function addPlayMsg(cls, text, onPlay) {
 }
 function saveHistory() {
   // 舊對話歸檔到角色自己的 context 區，context 只留最近的
-  if (history.length > 30) {
-    const oldMsgs = history.slice(0, history.length - 12);
-    history = history.slice(-12);
+  if (history.length > 80) {
+    const oldMsgs = history.slice(0, history.length - 60);
+    history = history.slice(-60);
     const safe = String(current.id).replace(/[^\w-]/g, "_");
     const text = "\n## 歸檔 " + new Date().toISOString() + "\n" + oldMsgs.map(m => (m.role === "user" ? "主角" : current.name) + "：" + m.content).join("\n") + "\n";
     const b64 = btoa(unescape(encodeURIComponent(text)));
