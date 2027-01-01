@@ -10,7 +10,9 @@ window.armContinueTimer = function() {
     sendText();
   }, 30000);
 };
-async function sendText() { window.recBase = "";
+async function sendText(preset) { window.recBase = "";
+  const _txt = (preset || $("#text").value || "").trim();
+  if (_txt === "取消" || _txt === "停止") { window.toolCancel = true; $("#text").value = ""; setStatus("⛔ 已取消工具任務"); return; }
   clearTimeout(window.__continueTimer);
   const myGen = ++window.chatGen; window.storyStopped = false;
   const stale = () => myGen !== window.chatGen;
@@ -194,7 +196,10 @@ async function sendText() { window.recBase = "";
       window.toolCancel = false; window.showToolCancel && window.showToolCancel(true);
       for (let round = 0; round < (current.id === "qa-tester" ? 40 : 12) && msg0.tool_calls?.length; round++) { if (stale()) { sending = false; window.showToolCancel && window.showToolCancel(false); return; }
         if (window.toolCancel) { reply = "好，我停下來了。"; msg0 = {}; break; }
-        setStatus("🧰 工具執行中（第 " + (round + 1) + " 輪，已 " + Math.round((Date.now() - toolStart) / 1000) + " 秒）…按 ⛔ 取消");
+        const _el = Math.round((Date.now() - toolStart) / 1000);
+        const _call = (msg0.tool_calls || [])[0];
+        const _detail = _call ? (_call.function?.name + "：" + String(_call.function?.arguments || "").slice(0, 60)) : "";
+        setStatus("🧰 工具執行中（第 " + (round + 1) + " 輪，已 " + _el + " 秒）" + _detail + (_el > 120 ? " ⚠️ 跑很久了，要停止嗎？按 ⛔" : " …按 ⛔ 取消"));
         const calls = msg0.tool_calls.map(tc => ({ id: tc.id, name: tc.function?.name, args: tc.function?.arguments }));
         const sig = JSON.stringify(calls.map(x => [x.name, x.args]));
         seenCalls[sig] = (seenCalls[sig] || 0) + 1;
