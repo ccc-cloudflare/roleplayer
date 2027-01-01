@@ -191,6 +191,7 @@ window.runTerminal = async function(cmd) {
   cmd = String(cmd || "").trim()
     .replace(/^[>$]\s+/, "").replace(/^cmd>\s*/i, "")
     .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)))
     .slice(0, 20000) || "pwd; ls -la";
   const entry = { cmd, out: "（執行中…）" };
   termEntries.push(entry); window.saveTerm(); renderTerminal();

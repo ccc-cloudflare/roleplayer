@@ -225,10 +225,26 @@ class H(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(n) or b"{}")
         cmd = rewrite(str(body.get("cmd", ""))[:20000], u)
         full = "mkdir -p {d}/inbox {d}/plots {d}/context/shared {d}/logs {d}/avatars && cd {d} && HOME={d} sh -c ".format(d=user_dir(u)) + json.dumps(cmd)
+        def plot_mtimes():
+            try:
+                o = subprocess.run(["docker", "exec", "roleplayer-sandbox", "sh", "-c",
+                                    "stat -c '%Y %n' " + user_dir(u) + "/plots/latest.* 2>/dev/null"],
+                                   capture_output=True, text=True, timeout=10)
+                return dict((ln.split(" ", 1)[1], ln.split(" ", 1)[0]) for ln in o.stdout.strip().splitlines() if " " in ln)
+            except Exception:
+                return {}
+        before_plots = plot_mtimes()
         try:
             out = subprocess.run(["docker", "exec", "roleplayer-sandbox", "sh", "-c", full],
                                  capture_output=True, text=True, timeout=120)
             data = {"out": (out.stdout + out.stderr)[-20000:]}
+            after_plots = plot_mtimes()
+            changed = [p for p, m in after_plots.items() if before_plots.get(p) != m]
+            if changed and "[[PLOT:" not in data["out"]:
+                rank = lambda p: 4 if p.endswith((".html", ".htm")) else 3 if p.endswith((".mp4", ".webm")) else 2 if p.endswith(".svg") else 1
+                best = sorted(changed, key=rank).pop()
+                rel = "/workspace" + best[len(user_dir(u)):]
+                data["out"] += "\n[[PLOT:" + rel + "]]"
         except subprocess.TimeoutExpired:
             data = {"out": "指令逾時（120 秒）"}
         except Exception as e:
