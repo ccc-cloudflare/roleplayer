@@ -244,7 +244,11 @@ async function sendText(preset) { window.recBase = "";
             const files = (d.out || "").trim().split("\n").filter(Boolean);
             const seen = JSON.parse(localStorage.getItem("roleplayer-channel-seen") || "[]");
             const fresh = files.filter(f => !seen.includes(f) && !f.startsWith(current.id));
-            if (fresh.length) setStatus("📬 有角色直連訊息：" + fresh.join(", ") + "（切換到該角色查看）");
+            if (fresh.length) {
+              const target = fresh[0].replace(/\.md$/, "");
+              setStatus("📬 角色直連：" + current.name + " 傳訊息給 " + target);
+              window.debugLog && window.debugLog("info", "角色直連喚醒", fresh.join(", "));
+            }
             localStorage.setItem("roleplayer-channel-seen", JSON.stringify([...seen, ...files].slice(-50)));
           }).catch(() => {});
       }
