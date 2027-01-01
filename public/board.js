@@ -130,6 +130,7 @@ window.showPlot = async function(path) {
       img.alt = path;
       body.appendChild(img);
     }
+    window.lastPlotPath = path;
     const cap = document.createElement("div");
     cap.style.cssText = "color:#5a7aa8;font-size:12px;margin-top:6px;word-break:break-all";
     cap.textContent = path;
@@ -522,6 +523,17 @@ window.screenshotWindow = async function(win, label) {
     if (!window.htmlToImage) throw new Error("截圖元件未載入");
     // 板書裡的互動 HTML 在沙箱 iframe（不透明來源），截圖元件讀不到內容會黑屏：
     // 把那份 HTML 抓回來、去掉 script、渲染到暫時區塊再截
+    // 板書是圖片檔：直接送原圖，不截圖（最可靠）
+    if (win.id === "board-win" && window.lastPlotPath && /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(window.lastPlotPath)) {
+      const r = await fetch("/api/terminal-file?path=" + encodeURIComponent(window.lastPlotPath));
+      if (r.ok) {
+        const blob = await r.blob();
+        const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+        window.debugLog && window.debugLog("input", "板書截圖（原圖）", window.lastPlotPath + " " + Math.round(blob.size / 1024) + " KB");
+        window.stageScreenshot(dataUrl, label);
+        return;
+      }
+    }
     const frame = win.querySelector("iframe");
     if (frame && /\/api\/terminal-file/.test(frame.src || "")) {
       const r = await fetch(frame.src);
@@ -532,7 +544,7 @@ window.screenshotWindow = async function(win, label) {
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
         const tmp = document.createElement("div");
         const rect = win.getBoundingClientRect();
-        tmp.style.cssText = "position:fixed;left:-10000px;top:0;width:" + Math.max(320, rect.width - 24) + "px;background:#fff;padding:12px;box-sizing:border-box";
+        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;max-height:84vh;overflow:auto;box-shadow:0 8px 32px #0006;width:" + Math.max(320, rect.width - 24) + "px;background:#fff;padding:12px;box-sizing:border-box";
         const styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
         tmp.innerHTML = "<style>" + styleText + "</style>" + doc.body.innerHTML;
         document.body.appendChild(tmp);
