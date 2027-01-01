@@ -51,3 +51,22 @@ window.attachmentListPrompt = function() {
   if (window.lastShot) items.push("先前有一張截圖可供板書顯示");
   return "【本輪附件清單】" + (items.length ? items.join("；") : "（無附件，不要提截圖或檔案）");
 };
+
+// 測試員上帝視角：所有角色對話紀錄 + 互動 log 摘要
+window.godViewPrompt = function() {
+  const parts = ["【上帝視角：系統全貌】你是測試員，可以觀察所有角色的對話與系統 log，模擬各角色對話進行測試，截圖/文字證據都寫進報告。"];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("roleplayer-history-")) {
+        const h = JSON.parse(localStorage.getItem(k) || "[]");
+        if (h.length) parts.push("角色 " + k.replace("roleplayer-history-", "") + " 最近對話：\n" +
+          h.slice(-6).map(m => m.role + ": " + String(m.content).slice(0, 200)).join("\n"));
+      }
+    }
+    const dbg = JSON.parse(localStorage.getItem("roleplayer-debug-log") || "[]");
+    if (dbg.length) parts.push("互動 log 最近條目：\n" + dbg.slice(-15).map(e => "[" + e.type + "] " + e.title).join("\n"));
+  } catch {}
+  parts.push("伺服器端證據用終端機讀：/workspace/context/ 各角色 context、/workspace/logs/ 工具記錄、/workspace/qa/ 歷次報告、/workspace/inbox/ 傳送盒。");
+  return parts.join("\n\n").slice(0, 12000);
+};
