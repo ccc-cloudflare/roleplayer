@@ -22,6 +22,7 @@ let history = [];
 
 function setStatus(t) {
   let sc = typeof SCENARIOS !== "undefined" && SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
+  if (sc && typeof current !== "undefined" && current && current.id !== "story-group" && sc.hero && sc.hero !== current.id) sc = null;
   if (typeof current !== "undefined" && current && current.category === "虛擬故事") sc = {name: ({castle:"中世紀莊園城堡",tang:"唐朝長安酒樓",edo:"幕府晚期江戶茶屋",pirate:"大航海時代海盜船",honglou:"紅樓夢大觀園",jinping:"金瓶梅西門府",village:"鄉村大家族",city:"都市家庭"})[localStorage.getItem("roleplayer-story-id")||"castle"]};
   statusEl.textContent = (sc ? `🎬 ${sc.name}` : "") + (t ? (sc ? " · " : "") + t : "");
 }
