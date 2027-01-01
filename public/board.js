@@ -520,7 +520,41 @@ window.screenshotWindow = async function(win, label) {
   setStatus("📸 截圖中…");
   try {
     if (!window.htmlToImage) throw new Error("截圖元件未載入");
-    const dataUrl = await window.htmlToImage.toJpeg(win, { quality: 0.85, pixelRatio: 1.5 });
+    // 板書裡的互動 HTML 在沙箱 iframe（不透明來源），截圖元件讀不到內容會黑屏：
+    // 把那份 HTML 抓回來、去掉 script、渲染到暫時區塊再截
+    const frame = win.querySelector("iframe");
+    if (frame && /\/api\/terminal-file/.test(frame.src || "")) {
+      const r = await fetch(frame.src);
+      if (r.ok) {
+        const html = await r.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("script,iframe,object,embed,link").forEach(n => n.remove());
+        doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
+        const tmp = document.createElement("div");
+        const rect = win.getBoundingClientRect();
+        tmp.style.cssText = "position:fixed;left:-10000px;top:0;width:" + Math.max(320, rect.width - 24) + "px;background:#fff;padding:12px;box-sizing:border-box";
+        const styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
+        tmp.innerHTML = "<style>" + styleText + "</style>" + doc.body.innerHTML;
+        document.body.appendChild(tmp);
+        try {
+          await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
+          await new Promise(res => setTimeout(res, 300));
+          const dataUrl = await window.htmlToImage.toJpeg(tmp, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff" });
+          window.stageScreenshot(dataUrl, label);
+          return;
+        } finally { tmp.remove(); }
+      }
+    }
+    // 板書影片：直接抓目前影格
+    const vid = win.querySelector("video");
+    if (vid && vid.videoWidth) {
+      const cv = document.createElement("canvas");
+      cv.width = vid.videoWidth; cv.height = vid.videoHeight;
+      cv.getContext("2d").drawImage(vid, 0, 0);
+      window.stageScreenshot(cv.toDataURL("image/jpeg", 0.85), label);
+      return;
+    }
+    const dataUrl = await window.htmlToImage.toJpeg(win, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff" });
     window.stageScreenshot(dataUrl, label);
   } catch (e) {
     window.debugLog && window.debugLog("error", "視窗截圖失敗 " + label, String(e && e.message || e));
