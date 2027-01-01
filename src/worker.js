@@ -393,6 +393,11 @@ export default {
       if (ct.includes("text/event-stream")) return new Response(r.body, { status: r.status, headers: { "content-type": ct, "cache-control": "no-store" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    if (url.pathname === "/api/upload" && request.method === "POST") {
+      const name = url.searchParams.get("name") || "file";
+      const r = await fetch("http://127.0.0.1:8798/upload?name=" + encodeURIComponent(name), { method: "POST", headers: { "content-type": "application/octet-stream" }, body: request.body, duplex: "half" });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
     if (url.pathname === "/api/terminal" && request.method === "POST") {
       const body = await request.text();
       const r = await fetch("http://127.0.0.1:8798/", { method: "POST", headers: { "content-type": "application/json" }, body });

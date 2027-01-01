@@ -524,3 +524,65 @@ window.screenshotWindow = async function(win, label) {
     setStatus("截圖失敗：" + (e && e.message || e));
   }
 };
+
+// 傳送盒：使用者把檔案丟進來，傳到 Docker 沙箱 /workspace/inbox/，AI 可直接取用
+window.ensureInboxWin = function() {
+  let win = document.getElementById("inbox-win");
+  if (win) return win;
+  win = document.createElement("div"); win.id = "inbox-win";
+  win.style.cssText = "position:fixed;left:60px;top:80px;width:360px;height:320px;z-index:21;display:none;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 8px 32px #0005;overflow:hidden";
+  win.innerHTML = '<div id="inbox-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#5a7aa8,#4a6a98);color:#fff;cursor:move;touch-action:none;flex:none">'
+    + '<span style="flex:1;font-size:15px">📦 傳送盒（/workspace/inbox）</span>'
+    + '<button id="inbox-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>'
+    + '<div id="inbox-drop" style="margin:12px;padding:22px 12px;border:2px dashed #b8cce4;border-radius:12px;text-align:center;color:#5a7aa8;font-size:15px;cursor:pointer">把檔案拖到這裡，或點我選檔案<br><span style="font-size:12px">傳到 Docker 主機，AI 可以直接取用</span></div>'
+    + '<input id="inbox-file" type="file" multiple style="display:none">'
+    + '<div id="inbox-list" style="flex:1;overflow:auto;padding:0 14px 12px;font-size:14px;color:#33507e"></div>';
+  document.body.appendChild(win);
+  const head = win.querySelector("#inbox-head");
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; const r = win.getBoundingClientRect(); drag = { x: e.clientX - r.left, y: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
+  head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = (e.clientX - drag.x) + "px"; win.style.top = (e.clientY - drag.y) + "px"; });
+  head.addEventListener("pointerup", () => { if (drag) window.saveWinRect(win, "roleplayer-inbox-rect"); drag = null; });
+  window.makeResizable(win, "roleplayer-inbox-rect");
+  win.querySelector("#inbox-close").onclick = () => { win.style.display = "none"; };
+  const drop = win.querySelector("#inbox-drop"), fileInput = win.querySelector("#inbox-file");
+  drop.onclick = () => fileInput.click();
+  fileInput.onchange = () => { for (const f of fileInput.files) window.uploadToInbox(f); fileInput.value = ""; };
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.style.background = "#eef4fc"; });
+  drop.addEventListener("dragleave", () => { drop.style.background = ""; });
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.style.background = ""; for (const f of e.dataTransfer.files) window.uploadToInbox(f); });
+  return win;
+};
+window.refreshInbox = async function() {
+  const list = document.getElementById("inbox-list"); if (!list) return;
+  try {
+    const r = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "ls -la /workspace/inbox/ 2>/dev/null | tail -n +2" }) });
+    const d = await r.json();
+    list.textContent = "";
+    const lines = String(d.out || "").trim().split("\n").filter(x => x && !x.startsWith("total"));
+    if (!lines.length) { list.textContent = "（傳送盒是空的）"; return; }
+    for (const line of lines) {
+      const parts = line.trim().split(/\s+/);
+      const name = parts.slice(8).join(" "), size = parts[4];
+      const row = document.createElement("div");
+      row.style.cssText = "padding:5px 0;border-bottom:1px solid #e3ecf7;word-break:break-all";
+      row.textContent = "📄 " + name + "（" + Math.round(size / 1024) + " KB）";
+      list.appendChild(row);
+    }
+  } catch { list.textContent = "（讀不到傳送盒清單）"; }
+};
+window.uploadToInbox = async function(file) {
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { setStatus("檔案太大（上限 20MB）：" + file.name); return; }
+  setStatus("📦 傳送中：" + file.name + "…");
+  try {
+    const r = await fetch("/api/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+    setStatus("📦 已傳到傳送盒：" + d.path);
+    window.debugLog && window.debugLog("input", "傳送盒上傳", d.path + "（" + Math.round(file.size / 1024) + " KB）");
+    try { addMsg("me", "📦 已把「" + file.name + "」傳到傳送盒（" + d.path + "）"); } catch {}
+    window.refreshInbox();
+  } catch (e) { setStatus("傳送失敗：" + e.message); }
+};
+(() => { const b = document.getElementById("inbox-thumb"); if (b) b.onclick = () => { const w = window.ensureInboxWin(); const open = w.style.display !== "flex"; w.style.display = open ? "flex" : "none"; if (open) window.refreshInbox(); }; })();

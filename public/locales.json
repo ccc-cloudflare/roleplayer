@@ -531,7 +531,8 @@
   "互動資訊": "互動資訊",
   "截圖送給 AI": "截圖送給 AI",
   "截圖這個視窗": "截圖這個視窗",
-  "送給 AI": "送給 AI"
+  "送給 AI": "送給 AI",
+  "傳送盒": "傳送盒"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1175,7 +1176,8 @@
   "互動資訊": "互动信息",
   "截圖送給 AI": "截图送给 AI",
   "截圖這個視窗": "截图这个窗口",
-  "送給 AI": "送给 AI"
+  "送給 AI": "送给 AI",
+  "傳送盒": "传送盒"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1819,7 +1821,8 @@
   "互動資訊": "Interaction info",
   "截圖送給 AI": "Screenshot to AI",
   "截圖這個視窗": "Screenshot this window",
-  "送給 AI": "Send to AI"
+  "送給 AI": "Send to AI",
+  "傳送盒": "Transfer Box"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2463,6 +2466,7 @@
   "互動資訊": "Infos d'interaction",
   "截圖送給 AI": "Capture pour l'IA",
   "截圖這個視窗": "Capturer cette fenêtre",
-  "送給 AI": "Envoyer à l'IA"
+  "送給 AI": "Envoyer à l'IA",
+  "傳送盒": "Boîte de transfert"
  }
 }
