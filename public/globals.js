@@ -67,6 +67,15 @@ window.godViewPrompt = function() {
     const dbg = JSON.parse(localStorage.getItem("roleplayer-debug-log") || "[]");
     if (dbg.length) parts.push("互動 log 最近條目：\n" + dbg.slice(-15).map(e => "[" + e.type + "] " + e.title).join("\n"));
   } catch {}
+  try {
+    parts.push("目前角色：" + (typeof current !== "undefined" ? current.id : "?") +
+      "；供應商：" + (localStorage.getItem("roleplayer-provider") || "gemini") +
+      "；模型：" + (localStorage.getItem("roleplayer-text-model-name") || "") +
+      "；登入帳號：" + (window.authUser() || "未登入") +
+      "；靜音：" + (localStorage.getItem("roleplayer-story-mute") === "1"));
+    if (window.boardHist && window.boardHist.length)
+      parts.push("板書歷史（" + window.boardHist.length + " 版）：\n" + window.boardHist.map((e, i) => i + ": " + (e.kind === "plot" ? e.path : e.topic)).join("\n"));
+  } catch {}
   parts.push("伺服器端證據用終端機讀：/workspace/context/ 各角色 context、/workspace/logs/ 工具記錄、/workspace/qa/ 歷次報告、/workspace/inbox/ 傳送盒。");
   return parts.join("\n\n").slice(0, 12000);
 };
