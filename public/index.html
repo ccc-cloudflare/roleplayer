@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>roleplayer — 角色即時語音通話</title>
+<title>roleplay — 角色即時語音通話</title>
 <meta name="description" content="和 角色直接講電話：聲音對聲音，即時通話。跑在 Cloudflare Workers / rucloud。">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎭</text></svg>">
@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <h1>🎭 roleplayer <small style="font-size:12px;color:#888">v7.9</small></h1>
+  <h1>🎭 roleplay <small style="font-size:12px;color:#888">v7.9</small></h1>
   
   <div class="sp"></div>
   <div class="sp"></div>
@@ -168,7 +168,7 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.min.js"></script>
 <script src="globals.js"></script><script src="model.js"></script><script src="data.js"></script><script src="board.js"></script><script src="tts.js"></script><script src="music.js"></script><script src="vision.js"></script><script src="live.js"></script><script src="chat.js"></script><script src="attrs.js"></script><script src="render.js"></script><script src="app.js"></script>
-<script>window.__hashHandler=()=>{const parts=location.hash.slice(1).split("/");const page=parts[0],cid=parts[1],scid=parts[2],cat=parts[3]?decodeURIComponent(parts[3]):"",onlyId=parts[4]?decodeURIComponent(parts[4]):"";applyingHash=true;try{if(scid)localStorage.setItem("roleplayer-scenario",scid);else localStorage.removeItem("roleplayer-scenario");if(cid&&typeof switchCharacter==="function"&&cid!==current.id)switchCharacter(cid);const pg=document.querySelector("#scenarios-page");if(page==="scenarios"){if(typeof showScenariosPage==="function"){showScenariosPage();if(cat&&typeof showScenarioCat==="function")showScenarioCat(cat,onlyId||undefined);}}else if(pg&&pg.style.display!=="none"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog):not(header)").forEach(el=>el.style.display="");}}finally{applyingHash=false;}};window.addEventListener("hashchange",window.__hashHandler);if(location.hash)window.__hashHandler();</script>
+<script>window.__hashHandler=()=>{const parts=location.hash.slice(1).split("/");const page=parts[0],cid=parts[1],scid=parts[2],cat=parts[3]?decodeURIComponent(parts[3]):"",onlyId=parts[4]?decodeURIComponent(parts[4]):"";applyingHash=true;try{if(scid)localStorage.setItem("roleplay-scenario",scid);else localStorage.removeItem("roleplay-scenario");if(cid&&typeof switchCharacter==="function"&&cid!==current.id)switchCharacter(cid);const pg=document.querySelector("#scenarios-page");if(page==="scenarios"){if(typeof showScenariosPage==="function"){showScenariosPage();if(cat&&typeof showScenarioCat==="function")showScenarioCat(cat,onlyId||undefined);}}else if(pg&&pg.style.display!=="none"){pg.style.display="none";document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog):not(header)").forEach(el=>el.style.display="");}}finally{applyingHash=false;}};window.addEventListener("hashchange",window.__hashHandler);if(location.hash)window.__hashHandler();</script>
 <dialog id="help-dialog" style="max-width:560px;width:92vw;border:none;border-radius:16px;padding:20px;line-height:1.7">
 <h3>❓ 使用說明</h3>
 <p><b>1. 設定 Key</b>：點 ⚙️，貼上 Google Studio 的 Gemini API Key（免費申請：aistudio.google.com/apikey），勾選記住就不用每次輸入。</p>
@@ -192,13 +192,13 @@ const I18N={
 "fr":{help:"❓ Aide",scenarios:"🎬 Scénarios",back:"← Retour",all:"Sans filtre catégorie",allChars:"Sans filtre personnage",start:"Commencer ce scénario",hero:"Personnage",count:"scénarios",placeholder:"Écrivez, ou touchez 📞 pour appeler...",ok:"Compris"}
 };
 
-fetch("locales.json").then(r=>r.json()).then(d=>{WORDS=d;applyLang(localStorage.getItem("roleplayer-lang")||"zh-TW");translateScenarioText(localStorage.getItem("roleplayer-lang")||"zh-TW");try{renderLandingScenarios();renderHomeCards();}catch{}});
+fetch("locales.json").then(r=>r.json()).then(d=>{WORDS=d;applyLang(localStorage.getItem("roleplay-lang")||"zh-TW");translateScenarioText(localStorage.getItem("roleplay-lang")||"zh-TW");try{renderLandingScenarios();renderHomeCards();}catch{}});
 function translateScenarioText(lang){const dict=WORDS[lang]||{};document.querySelectorAll(".sc-card p").forEach(el=>{let t=el.textContent;const m=t.match(/^(職場|教學|生活|色情)情境「(.+)」，專業又自然地互動，聊工作也聊心情。所有角色都是成年人。$/);if(m){const name=dict[m[2]]||m[2];el.textContent=lang==="en"?`Workplace scenario "${name}", interact professionally and naturally. All characters are adults.`:lang==="fr"?`Scénario "${name}", interaction professionnelle et naturelle. Tous adultes.`:`${m[1]}情境「${name}」`;}});}
 function translateMenus(lang){const dict=WORDS[lang];if(!dict)return;
 document.querySelectorAll("option,button,h3,h4,h2,label,strong,p,span,div,.sc-chip").forEach(el=>{if(el.closest("#chat"))return; if(el.children.length && el.tagName!=="H3" && el.tagName!=="LABEL")return; if(el.tagName==="LABEL"||el.tagName==="H3"){for(const n of el.childNodes){if(n.nodeType===3){const t=n.textContent.trim();if(dict[t])n.textContent=dict[t]+" ";}}}if(el.tagName==="LABEL"||el.tagName==="H3")return;const t=el.textContent.trim();if(dict[t])el.textContent=dict[t];else{for(const k of Object.keys(dict).sort((a,b)=>b.length-a.length)){const t=el.textContent.trim();if(t===k)el.textContent=dict[k];else if(t.endsWith(" "+k))el.textContent=t.slice(0,-k.length)+dict[k];else if(/^[^\u4e00-\u9fff]*$/.test(t.slice(0,t.length-k.length))&&t.endsWith(k)&&t.length>k.length)el.textContent=t.slice(0,-k.length)+dict[k];}}});}
 
 const HELP_TEXT={"en":["1. Set Key: tap ⚙️, paste Gemini API Key from Google Studio (free: aistudio.google.com/apikey).", "2. Choose character: category first, then person.", "3. Voice chat: tap 📞 to call, 🔴 to hang up. 🎤 captures ambient sound.", "4. Typing: type below and tap ➤.", "5. Scenarios: tap 🎬, choose group and hero, start scenario.", "6. Attributes: tap ✏️ to adjust affection, energy, mood, libido, MBTI, persona, voice.", "7. Singing teacher: 🎼 records humming, transcribes to score.", "8. History: 📋 download/copy, 🗑️ clear. Stored only in your browser.", "9. Back/Forward: browser navigation restores previous state."],"fr":["1. Clé : touchez ⚙️, collez la clé Gemini API (gratuit : aistudio.google.com/apikey).", "2. Personnage : catégorie puis personne.", "3. Voix : 📞 appeler, 🔴 raccrocher. 🎤 son ambiant.", "4. Texte : écrivez et touchez ➤.", "5. Scénarios : 🎬, choisissez groupe et personnage.", "6. Attributs : ✏️ affection, énergie, humeur, libido, MBTI, persona, voix.", "7. Chant : 🎼 enregistre et transcrit.", "8. Historique : 📋 télécharger/copier, 🗑️ effacer.", "9. Retour/Avant : navigation du navigateur."],"zh-CN":["1. 设置 Key：点 ⚙️，贴上 Gemini API Key（免费：aistudio.google.com/apikey）。", "2. 选角色：先选类别，再选人物。", "3. 语音聊天：按 📞 通话，🔴 挂断。🎤 收环境音。", "4. 打字聊天：输入后按 ➤。", "5. 剧本：按 🎬，选类别和主角，开始剧本。", "6. 属性面板：按 ✏️ 调整好感度、元气、情绪、性欲、MBTI、性格、声音。", "7. 歌唱老师：🎼 录哼唱转乐谱。", "8. 记录：📋 下载/复制，🗑️ 清除。只存在浏览器。", "9. 上一页/下一页：浏览器导航回到之前状态。"]};
-function applyLang(lang){localStorage.setItem("roleplayer-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
+function applyLang(lang){localStorage.setItem("roleplay-lang",lang);const t=I18N[lang]||I18N["zh-TW"];
 const h=document.querySelector("#help-dialog h3");if(h)h.textContent=t.help;
 const sc=document.querySelector(".sc-head strong");if(sc)sc.textContent=t.scenarios;
 const bk=document.querySelector("#scenarios-back");if(bk)bk.textContent=t.back;
@@ -207,9 +207,9 @@ const hf=document.querySelector('#sc-hero-filter option[value=""]');if(hf)hf.tex
 const inp=document.querySelector("#text");if(inp)inp.placeholder=t.placeholder;
 const ok=document.querySelector("#help-close");if(ok)ok.textContent=t.ok;
 document.documentElement.lang=lang;translateMenus(lang);const ht=HELP_TEXT[lang];if(ht)document.querySelectorAll("#help-dialog p").forEach((el,i)=>{if(ht[i])el.textContent=ht[i];});}
-const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplayer-lang")||"zh-TW";applyLang(langSel.value);
-langSel.onchange=()=>{localStorage.setItem("roleplayer-lang",langSel.value);location.reload();};
-const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplayer-lang",lang2.value);location.hash="#scenarios";location.reload();};}
+const langSel=document.querySelector("#lang");langSel.value=localStorage.getItem("roleplay-lang")||"zh-TW";applyLang(langSel.value);
+langSel.onchange=()=>{localStorage.setItem("roleplay-lang",langSel.value);location.reload();};
+const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value;lang2.onchange=()=>{localStorage.setItem("roleplay-lang",lang2.value);location.hash="#scenarios";location.reload();};}
 </script>
 
 <div id="piano" style="display:none;position:fixed;left:0;right:0;top:52px;z-index:7;background:#222;padding:8px 6px 6px">

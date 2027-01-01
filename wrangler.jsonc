@@ -1,8 +1,8 @@
-// roleplayer：同一份專案可部署到 Cloudflare Workers，也可由 rucloud 直接跑。
+// roleplay：同一份專案可部署到 Cloudflare Workers，也可由 rucloud 直接跑。
 // 只用兩邊都有的東西：Workers Assets（ASSETS）+ secret env，不用 D1/KV。
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "roleplayer",
+	"name": "roleplay",
 	"main": "src/worker.js",
 	"compatibility_date": "2025-11-01",
 	"assets": {
@@ -17,5 +17,5 @@
 	//   AI_MODEL      選填，預設 z-ai/glm-5.3-flash
 	//   ACCESS_CODE   選填，公開部署防濫用，設定後前端要填存取代碼
 	// Cloudflare: npx wrangler secret put AI_API_KEY
-	// rucloud:    scripts/put-secrets.sh roleplayer secret/roleplayer.env（在 rucloud.cc repo）
+	// rucloud:    scripts/put-secrets.sh roleplay secret/roleplay.env（在 rucloud.cc repo）
 }

@@ -1,6 +1,6 @@
 {
-  "name": "roleplayer — AI 角色扮演語音聊天",
-  "short_name": "roleplayer",
+  "name": "roleplay — AI 角色扮演語音聊天",
+  "short_name": "roleplay",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#16141d",

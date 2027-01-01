@@ -29,7 +29,7 @@ Android Chrome / iOS Safari 不支援網頁分享螢幕，
 
 ## 4. App 上架成人內容審核
 
-roleplayer 有成人角色和劇本，App Store / Google Play 幾乎肯定被拒。
+roleplay 有成人角色和劇本，App Store / Google Play 幾乎肯定被拒。
 解法方向：換名字、只留最愛實用功能（導航/翻譯/穿搭/陪讀/維修/購物/料理）
 做商店版；角色扮演是審核最敏感的功能，商店版不放或限制情境。
 詳見 doc/app-analysis.md。

@@ -1,4 +1,4 @@
-# roleplayer — AI 角色扮演語音聊天
+# roleplay — AI 角色扮演語音聊天
 
 選一個角色，按麥克風說話，AI 用角色的口吻回你並唸出來。也可以打字。
 同一份程式跑 **Cloudflare Workers**、**rucloud**，並且是 **PWA**（可加到手機主畫面）。
@@ -43,14 +43,14 @@ AI_API_KEY=...
 AI_MODEL=z-ai/glm-5.3-flash
 ```
 
-## 部署到 rucloud（roleplayer.rucloud.cc）
+## 部署到 rucloud（roleplay.rucloud.cc）
 
 在 rucloud.cc repo 用 upload-site 部署這個資料夾，再設定 secret：
 
 ```bash
 cd /Users/Shared/ccc/project/site/rucloud.cc
-scripts/upload-site.sh /Users/Shared/ccc/project/muse/roleplayer roleplayer
-scripts/put-secrets.sh roleplayer secret/roleplayer.env AI_API_KEY AI_BASE_URL AI_MODEL ACCESS_CODE   # 選填：站方共用 key
+scripts/upload-site.sh /Users/Shared/ccc/project/muse/roleplay roleplay
+scripts/put-secrets.sh roleplay secret/roleplay.env AI_API_KEY AI_BASE_URL AI_MODEL ACCESS_CODE   # 選填：站方共用 key
 ```
 
 ## 部署到 Cloudflare
