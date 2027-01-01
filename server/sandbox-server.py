@@ -12,6 +12,7 @@ def db():
     c.execute("CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY, salt TEXT, pw TEXT, settings TEXT DEFAULT '{}')")
     c.execute("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, username TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS usage(username TEXT, day TEXT, kind TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(username,day,kind))")
+    c.execute("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, char_id TEXT, role TEXT, content TEXT, ts INTEGER)")
     return c
 
 def pw_hash(salt, pw):
@@ -84,6 +85,31 @@ class H(BaseHTTPRequestHandler):
         c.close(); return out
     def do_POST(self):
         path = urlparse(self.path).path
+        if path in ("/auth/history", "/auth/history-clear"):
+            u = self.auth_user()
+            if not u:
+                return self.send_json(401, {"ok": False, "error": "請先登入"})
+            n = int(self.headers.get("content-length", 0))
+            body = json.loads(self.rfile.read(n) or b"{}")
+            c = db()
+            char_id = str(body.get("char_id", ""))[:80]
+            if path == "/auth/history-clear":
+                c.execute("DELETE FROM messages WHERE username=? AND char_id=?", (u, char_id)); c.commit(); c.close()
+                return self.send_json(200, {"ok": True})
+            msgs = body.get("messages") or []
+            existing = c.execute("SELECT role,content FROM messages WHERE username=? AND char_id=? ORDER BY id", (u, char_id)).fetchall()
+            seen = set((r[0], r[1]) for r in existing)
+            added = 0
+            for m in msgs:
+                role, content = str(m.get("role", "")), str(m.get("content", ""))
+                if not content or (role, content) in seen:
+                    continue
+                c.execute("INSERT INTO messages(username,char_id,role,content,ts) VALUES(?,?,?,?,strftime('%s','now'))", (u, char_id, role, content))
+                seen.add((role, content)); added += 1
+            c.commit()
+            rows = c.execute("SELECT role,content FROM messages WHERE username=? AND char_id=? ORDER BY id DESC LIMIT 200", (u, char_id)).fetchall()[::-1]
+            c.close()
+            return self.send_json(200, {"ok": True, "added": added, "messages": [{"role": r[0], "content": r[1]} for r in rows]})
         if path in ("/auth/register", "/auth/login", "/auth/settings", "/auth/logout"):
             n = int(self.headers.get("content-length", 0))
             body = json.loads(self.rfile.read(n) or b"{}")

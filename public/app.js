@@ -111,11 +111,25 @@ function saveHistory() {
     fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ cmd: "mkdir -p /workspace/context/" + safe + " /workspace/context/shared && echo " + b64 + " | base64 -d >> /workspace/context/" + safe + "/history.md" }) }).catch(() => {});
   }
-  localStorage.setItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : ""), JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now()); }
+  const _hk = current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : "");
+  localStorage.setItem("roleplayer-history-" + _hk, JSON.stringify(history.slice(-60))); localStorage.setItem("roleplayer-updated-" + current.id, Date.now());
+  if (window.authToken && window.authToken()) fetch("/api/auth/history", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ char_id: _hk, messages: history.slice(-60) }) }).catch(() => {});
+}
 function loadHistory() {
   suppressBoard = true; setTimeout(() => suppressBoard = false, 500);
   try { history = JSON.parse(localStorage.getItem("roleplayer-history-" + current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : "")) || "[]"); } catch { history = []; }
   chatEl.innerHTML = "";
+  if (window.authToken && window.authToken()) {
+    const _hk2 = current.id + (current.id==="story-group" ? "-" + (localStorage.getItem("roleplayer-story-id")||"castle") : "");
+    const _cid = current.id;
+    fetch("/api/auth/history", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ char_id: _hk2, messages: history }) })
+      .then(r => r.json()).then(d => {
+        if (!d.ok || current.id !== _cid || !d.messages || d.messages.length <= history.length) return;
+        history = d.messages; localStorage.setItem("roleplayer-history-" + _hk2, JSON.stringify(history.slice(-60)));
+        chatEl.innerHTML = ""; history.forEach(m => addMsg(m.role === "user" ? "me" : "ai", m.content, true));
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }).catch(() => {});
+  }
   let sc = SCENARIOS.find(x => x.id === localStorage.getItem("roleplayer-scenario"));
   if (sc && sc.id === "sc-story-castle" && (localStorage.getItem("roleplayer-story-id")||"castle") !== "castle") sc = null;
   if (current.category !== "虛擬故事" && sc && sc.id === "sc-story-castle") sc = null;
