@@ -586,10 +586,8 @@ window.syncHistories = function() {
     const k = localStorage.key(i);
     if (k && k.startsWith("roleplayer-history-")) all[k] = localStorage.getItem(k);
   }
-  const fd = new FormData();
-  fd.append("file", new Blob([JSON.stringify(all)], { type: "application/json" }), "histories.json");
-  fd.append("dir", "sync");
-  fetch("/api/upload", { method: "POST", headers: { ...window.authHeaders() }, body: fd }).catch(() => {});
+  fetch("/api/upload?name=" + encodeURIComponent("sync/histories.json"), { method: "POST",
+    headers: { "content-type": "application/octet-stream", ...window.authHeaders() }, body: JSON.stringify(all) }).catch(() => {});
 };
 window.restoreHistories = async function() {
   if (!window.authToken()) return;
