@@ -10,7 +10,7 @@ window.armContinueTimer = function() {
     sendText();
   }, 30000);
 };
-async function sendText() {
+async function sendText() { window.recBase = "";
   clearTimeout(window.__continueTimer);
   const myGen = ++window.chatGen; window.storyStopped = false;
   const stale = () => myGen !== window.chatGen;
