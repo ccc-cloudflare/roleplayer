@@ -689,6 +689,11 @@ document.addEventListener("paste", (e) => {
 window.flushToolNotes = function() {
   const notes = window.pendingToolNotes || [];
   window.pendingToolNotes = [];
-  if (!notes.length || typeof history === "undefined") return;
-  history.push({ role: "assistant", content: "（工具記錄：我剛才執行了以下指令）\n" + notes.slice(-6).join("\n---\n") });
+  if (!notes.length || typeof current === "undefined") return;
+  // 工具記錄存檔案，不進 context：/workspace/logs/<角色>.md，需要時自己翻
+  const id = String(current.id).replace(/[^\w-]/g, "_");
+  const text = "\n## " + new Date().toISOString() + " " + current.name + "\n" + notes.join("\n---\n") + "\n";
+  const b64 = btoa(unescape(encodeURIComponent(text)));
+  fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ cmd: "mkdir -p /workspace/logs && echo " + b64 + " | base64 -d >> /workspace/logs/" + id + ".md" }) }).catch(() => {});
 };
