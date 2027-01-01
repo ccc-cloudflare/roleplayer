@@ -413,6 +413,7 @@ window.executeToolCalls = async function(calls) {
         continue;
       }
       showBoard(args.topic || args.title || "板書", args.content || args.text || "");
+      setStatus("📝 已經在板書上面呈現了");
       window.wantBoard = false;
       results.push({ id: call.id, name: call.name, content: "已顯示在板書視窗" });
     } else {
