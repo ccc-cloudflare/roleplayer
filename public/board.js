@@ -683,3 +683,11 @@ document.addEventListener("paste", (e) => {
   }
 });
 (() => { const b = document.getElementById("inbox-thumb"); if (b) b.onclick = () => { const w = window.ensureInboxWin(); const open = w.style.display !== "flex"; w.style.display = open ? "flex" : "none"; if (open) window.refreshInbox(); }; })();
+
+// 工具記錄存進歷史：AI 之後看得到自己跑過什麼指令、結果是什麼
+window.flushToolNotes = function() {
+  const notes = window.pendingToolNotes || [];
+  window.pendingToolNotes = [];
+  if (!notes.length || typeof history === "undefined") return;
+  history.push({ role: "assistant", content: "（工具記錄：我剛才執行了以下指令）\n" + notes.slice(-6).join("\n---\n") });
+};

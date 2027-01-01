@@ -18,7 +18,7 @@ async function sendText() {
   if (window.wantBoard && /照片|截圖|這張|圖片|圖/.test(text) && window.lastShot && !/畫|改|變|生成|做成|並排|加上|寫/.test(text.replace(/畫在|畫到|畫上/g, ""))) {
     showBoard("截圖", "![截圖](" + window.lastShot + ")");
     const reply = "好了，照片在板書上了。";
-    addMsg("ai", reply); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
+    addMsg("ai", reply); window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
     window.wantBoard = false; sending = false;
     if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
     return;
@@ -195,7 +195,7 @@ async function sendText() {
       if (!reply) reply = "好了，結果在視窗裡。";
       reply = await window.handleTerminalReply(text, reply);
       if (streamBubble) { streamBubble.remove(); streamBubble = null; }
-      addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
+      addMsg("ai", reply); if(window.wantBoard){showBoard("板書", reply); window.wantBoard=false;} window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
       if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
       sending = false; return;
     }
@@ -233,7 +233,7 @@ async function sendText() {
     reply = await window.handleTerminalReply(text, reply);
     if (window.wantBoard) { showBoard("板書", reply); window.wantBoard = false; }
     addMsg("ai", reply);
-    history.push({ role: "assistant", content: reply }); saveHistory();
+    window.flushToolNotes && window.flushToolNotes(); history.push({ role: "assistant", content: reply }); saveHistory();
     setStatus("");
   } catch (e) { window.debugLog("error", "送出失敗", e.message); setStatus("送出失敗：" + e.message); }
   sending = false;
