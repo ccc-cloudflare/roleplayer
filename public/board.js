@@ -591,7 +591,7 @@ window.screenshotWindow = async function(win, label) {
         const doc = new DOMParser().parseFromString(html, "text/html");
         doc.querySelectorAll("script,iframe,object,embed,link").forEach(n => n.remove());
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
-        const tmp = document.createElement("div");
+        const tmp = document.createElement("div"); tmp.id = "board-shot-tmp";
         const rect = frame.getBoundingClientRect();
         tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:border-box";
         let styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
@@ -600,7 +600,8 @@ window.screenshotWindow = async function(win, label) {
           .replace(/([\d.]+)vmax/g, (m, n) => (parseFloat(n) * Math.max(rect.width, rect.height) / 100) + "px")
           .replace(/([\d.]+)vw/g, (m, n) => (parseFloat(n) * rect.width / 100) + "px")
           .replace(/([\d.]+)vh/g, (m, n) => (parseFloat(n) * rect.height / 100) + "px");
-        tmp.innerHTML = "<style>html,body{margin:0;padding:0;height:100%}" + styleText + "</style>" + doc.body.innerHTML;
+        styleText = styleText.replace(/(^|[}\s,])html\s*,\s*body\s*\{/g, "$1#board-shot-tmp{").replace(/(^|[}\s,])body\s*\{/g, "$1#board-shot-tmp{").replace(/(^|[}\s,])html\s*\{/g, "$1#board-shot-tmp{");
+        tmp.innerHTML = "<style>#board-shot-tmp{margin:0}" + styleText + "</style>" + doc.body.innerHTML;
         document.body.appendChild(tmp);
         try {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
