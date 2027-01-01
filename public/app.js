@@ -579,9 +579,15 @@ window.applyAccountSettings = function(settings) {
   }
 };
 
-window.syncHistories = function() {
+window.syncHistories = async function() {
   if (!window.authToken()) return;
   const all = {};
+  try {
+    const r0 = await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+      body: JSON.stringify({ cmd: "cat /workspace/inbox/sync/histories.json 2>/dev/null" }) });
+    const d0 = await r0.json();
+    Object.assign(all, JSON.parse(d0.out || "{}"));
+  } catch {}
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k && (k.startsWith("roleplayer-history-") || k.startsWith("roleplayer-avatar-") || k.startsWith("roleplayer-attrs-"))) all[k] = localStorage.getItem(k);
