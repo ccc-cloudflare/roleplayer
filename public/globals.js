@@ -80,10 +80,10 @@ window.godViewPrompt = function() {
   return parts.join("\n\n").slice(0, 12000);
 };
 
-window.canUseOwnerKey = () => window.authUser() && parseInt(localStorage.getItem("roleplay-level") || "1") >= 2;
+window.canUseOwnerKey = () => window.authUser() && parseInt(localStorage.getItem("roleplay-level") || "1") >= 1;
 window.modelFetch = async function(prov, body) {
   const key = localStorage.getItem("roleplayer-live-key") || "";
   if (key) return fetch("/api/" + prov, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify(body) });
   if (window.canUseOwnerKey()) return fetch("/api/model", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ provider: prov, body }) });
-  throw new Error("請先在帳戶設定填自己的 API key（中級用戶以上可用站長的 key）");
+  throw new Error("請先在帳戶設定填自己的 API key（登入後可用站長的 key，依等級用量）");
 };

@@ -47,9 +47,9 @@ class H(BaseHTTPRequestHandler):
         try: return int(json.loads((row[0] if row else "{}") or "{}").get("level", 1))
         except Exception: return 1
 
-    DEFAULT_LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 0, "terminal": 0},
+    DEFAULT_LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 100000, "terminal": 50},
               2: {"model": 500000, "terminal": 200}, 3: {"model": 2000000, "terminal": 1000},
-              4: {"model": 999999, "terminal": 999999}}
+              4: {"model": 1000000, "terminal": 1000}}
     def limits(self):
         c = db()
         c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
@@ -159,8 +159,8 @@ class H(BaseHTTPRequestHandler):
 
         if path == "/model":
             u = self.auth_user()
-            if self.user_level(u) < 2:
-                return self.send_json(403, {"ok": False, "error": "中級用戶以上才能用站長的 key，請先填自己的 API key"})
+            if self.user_level(u) < 1:
+                return self.send_json(403, {"ok": False, "error": "請先登入才能聊天"})
             limit_q = self.limits().get(self.user_level(u), {}).get("model", 0)
             used_q = self.usage_today(u).get("model", 0)
             if used_q >= limit_q:
@@ -195,8 +195,8 @@ class H(BaseHTTPRequestHandler):
         u = self.auth_user()
         if not u:
             return self.send_json(401, {"ok": False, "error": "請先登入才能使用終端機/傳送盒", "out": "請先登入才能使用終端機/傳送盒"})
-        if self.user_level(u) < 2:
-            return self.send_json(403, {"ok": False, "error": "初級用戶不能使用終端機/傳送盒，請升級", "out": "初級用戶不能使用終端機/傳送盒，請升級"})
+        if self.user_level(u) < 1:
+            return self.send_json(403, {"ok": False, "error": "請先登入", "out": "請先登入"})
         if path != "/upload":
             ok_q, used_q, limit_q = self.use_quota(u, "terminal")
             if not ok_q:
