@@ -223,7 +223,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send_json(500, {"ok": False, "error": str(e)})
         n = int(self.headers.get("content-length", 0))
         body = json.loads(self.rfile.read(n) or b"{}")
-        cmd = rewrite(str(body.get("cmd", ""))[:20000], u)
+        cmd = rewrite(re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), str(body.get("cmd", ""))[:20000]), u)
         full = "mkdir -p {d}/inbox {d}/plots {d}/context/shared {d}/logs {d}/avatars && cd {d} && HOME={d} sh -c ".format(d=user_dir(u)) + json.dumps(cmd)
         def plot_mtimes():
             try:
