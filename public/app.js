@@ -570,12 +570,20 @@ window.applyAccountSettings = function(settings) {
   if (settings.provider) localStorage.setItem("roleplayer-provider", settings.provider);
   if (settings.model) localStorage.setItem("roleplayer-text-model-name", settings.model);
   if (settings.key) localStorage.setItem("roleplayer-live-key", settings.key);
+  if (Array.isArray(settings.memory)) {
+    try {
+      const local = JSON.parse(localStorage.getItem("roleplayer-memory-assistant") || "[]");
+      const merged = [...new Set([...settings.memory, ...local])].slice(-200);
+      localStorage.setItem("roleplayer-memory-assistant", JSON.stringify(merged));
+    } catch {}
+  }
 };
 window.syncAccountSettings = function() {
   if (!window.authToken()) return;
   fetch("/api/auth/settings", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
     body: JSON.stringify({ settings: { provider: localStorage.getItem("roleplayer-provider") || "gemini",
-      model: localStorage.getItem("roleplayer-text-model-name") || "", key: liveKey() } }) }).catch(() => {});
+      model: localStorage.getItem("roleplayer-text-model-name") || "", key: liveKey(),
+      memory: JSON.parse(localStorage.getItem("roleplayer-memory-assistant") || "[]") } }) }).catch(() => {});
 };
 async function authAction(kind) {
   const username = $("#auth-username").value.trim(), password = $("#auth-password").value;

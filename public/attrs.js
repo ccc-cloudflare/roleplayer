@@ -4,7 +4,7 @@ function getAttrs(id) {
   const mbtis=["INTJ","INTP","ENTJ","ENTP","INFJ","INFP","ENFJ","ENFP","ISTJ","ISFJ","ESTJ","ESFJ","ISTP","ISFP","ESTP","ESFP"];const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0);try { return { ...def, mbti: mbtis[h%16], persona: "", ...JSON.parse(localStorage.getItem("roleplayer-attrs-" + id) || "{}") }; }
   catch { return { ...def, mbti: "", persona: "" }; }
 }
-function autoMemory(text){ if(current.id!=="assistant")return; if(!/記住|記下來|記得|提醒我|我是|我明天|我今天/.test(text))return; try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]"); const note=text.trim().slice(0,120); if(note&&!m.includes(note)){m.push(note);localStorage.setItem("roleplayer-memory-assistant",JSON.stringify(m.slice(-200)));}}catch{} }
+function autoMemory(text){ if(current.id!=="assistant")return; if(!/記住|記下來|記得|提醒我|我是|我明天|我今天/.test(text))return; try{const m=JSON.parse(localStorage.getItem("roleplayer-memory-assistant")||"[]"); const note=text.trim().slice(0,120); if(note&&!m.includes(note)){m.push(note);localStorage.setItem("roleplayer-memory-assistant",JSON.stringify(m.slice(-200)));window.syncAccountSettings&&window.syncAccountSettings();}}catch{} }
 function attrsPrompt() {
   const a = getAttrs(current.id);
   const rolePersona = (current.persona ? current.persona + "\n" : "") + (current.category === "虛擬故事" ? `主角扮演的是「${localStorage.getItem("roleplayer-story-hero") || "莊園主人"}」，其他人物由你演，不要替主角說話。\n` : "");
