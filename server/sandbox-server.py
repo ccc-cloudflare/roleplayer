@@ -47,12 +47,23 @@ class H(BaseHTTPRequestHandler):
         try: return int(json.loads((row[0] if row else "{}") or "{}").get("level", 1))
         except Exception: return 1
 
-    LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 0, "terminal": 0},
+    DEFAULT_LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 0, "terminal": 0},
               2: {"model": 100, "terminal": 200}, 3: {"model": 500, "terminal": 1000},
               4: {"model": 999999, "terminal": 999999}}
+    def limits(self):
+        c = db()
+        c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
+        row = c.execute("SELECT v FROM kv WHERE k='limits'").fetchone(); c.close()
+        out = {k: dict(v) for k, v in self.DEFAULT_LIMITS.items()}
+        if row:
+            try:
+                for k, v in json.loads(row[0]).items():
+                    out[int(k)] = {"model": int(v.get("model", 0)), "terminal": int(v.get("terminal", 0))}
+            except Exception: pass
+        return out
     def use_quota(self, u, kind):
         lv = self.user_level(u)
-        limit = self.LIMITS.get(lv, {}).get(kind, 0)
+        limit = self.limits().get(lv, {}).get(kind, 0)
         if limit <= 0: return False, 0, limit
         import datetime
         day = datetime.date.today().isoformat()
@@ -117,7 +128,7 @@ class H(BaseHTTPRequestHandler):
                             user_dir(username) + "/avatars"], capture_output=True, timeout=30)
             return self.send_json(200, {"ok": True, "token": tok, "username": username, "settings": settings, "level": self.user_level(username)})
 
-        if path in ("/auth/admin/users", "/auth/admin/set-level"):
+        if path in ("/auth/admin/users", "/auth/admin/set-level", "/auth/admin/set-limits"):
             u = self.auth_user()
             if self.user_level(u) < 4:
                 return self.send_json(403, {"ok": False, "error": "只有管理員可以"})
@@ -133,13 +144,18 @@ class H(BaseHTTPRequestHandler):
                 d = json.loads(row[0] or "{}"); d["level"] = level
                 c.execute("UPDATE users SET settings=? WHERE username=?", (json.dumps(d), target))
                 c.commit()
+            if path == "/auth/admin/set-limits":
+                c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
+                c.execute("INSERT INTO kv(k,v) VALUES('limits',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                          (json.dumps(body.get("limits") or {}),))
+                c.commit()
             users = []
             for name, st in c.execute("SELECT username,settings FROM users ORDER BY username"):
                 d = json.loads(st or "{}")
                 users.append({"username": name, "email": d.get("email", ""),
                               "level": 4 if name == "ccckmit" else int(d.get("level", 1))})
             c.close()
-            return self.send_json(200, {"ok": True, "users": users})
+            return self.send_json(200, {"ok": True, "users": users, "limits": self.limits()})
 
         if path == "/model":
             u = self.auth_user()
@@ -274,7 +290,7 @@ class H(BaseHTTPRequestHandler):
             if not u:
                 return self.send_json(401, {"ok": False})
             c = db(); row = c.execute("SELECT settings FROM users WHERE username=?", (u,)).fetchone(); c.close()
-            return self.send_json(200, {"ok": True, "username": u, "level": self.user_level(u), "usage": self.usage_today(u), "limits": self.LIMITS.get(self.user_level(u), {}), "settings": json.loads((row[0] if row else "{}") or "{}")})
+            return self.send_json(200, {"ok": True, "username": u, "level": self.user_level(u), "usage": self.usage_today(u), "limits": self.limits().get(self.user_level(u), {}), "settings": json.loads((row[0] if row else "{}") or "{}")})
         u = self.auth_user()
         if not u:
             self.send_response(401); self.end_headers(); self.wfile.write(b"login required"); return

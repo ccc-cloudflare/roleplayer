@@ -635,6 +635,22 @@ window.loadAdminUsers = async function() {
       };
       row.appendChild(name); row.appendChild(sel); box.appendChild(row);
     });
+    const lb = $("#admin-limits"); lb.innerHTML = "";
+    const limits = d.limits || {};
+    [2, 3].forEach(lv => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:6px;align-items:center;margin:6px 0";
+      row.innerHTML = "<span style='flex:1'>" + window.LEVEL_NAMES[lv] + "</span>模型 <input type='number' style='width:70px' id='limit-model-" + lv + "' value='" + (limits[lv]?.model ?? 0) + "'> 終端機 <input type='number' style='width:70px' id='limit-term-" + lv + "' value='" + (limits[lv]?.terminal ?? 0) + "'>";
+      lb.appendChild(row);
+    });
+    const save = document.createElement("button"); save.textContent = "儲存上限";
+    save.onclick = async () => {
+      const out = {};
+      [2, 3].forEach(lv => out[lv] = { model: parseInt(document.querySelector("#limit-model-" + lv).value || "0"), terminal: parseInt(document.querySelector("#limit-term-" + lv).value || "0") });
+      await fetch("/api/auth/admin/set-limits", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() }, body: JSON.stringify({ limits: out }) });
+      setStatus("已儲存使用量上限");
+    };
+    lb.appendChild(save);
   } catch { box.textContent = "讀不到用戶清單"; }
 };
 (() => {
