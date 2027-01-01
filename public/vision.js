@@ -15,12 +15,12 @@ buildVisionMenu(); visionLabel("off");
 (() => { const cv = $("#vision-preview"); let drag = null;
   cv.style.cursor = "move"; cv.style.touchAction = "none"; cv.style.resize = "both"; cv.style.overflow = "hidden";
   // 記住預覽視窗位置和大小，下次同位置開啟
-  try { const saved = JSON.parse(localStorage.getItem("roleplayer-vision-rect") || "null");
+  try { const saved = JSON.parse(localStorage.getItem("roleplayer-vision-rect-" + (typeof current !== "undefined" && current ? current.id : "default") + "") || "null");
     if (saved) { if (saved.width) cv.style.width = saved.width + "px"; if (saved.height) cv.style.height = saved.height + "px";
       if (saved.left != null) { cv.style.left = Math.max(0, Math.min(innerWidth - 60, saved.left)) + "px"; cv.style.right = "auto"; }
       if (saved.top != null) { cv.style.top = Math.max(0, Math.min(innerHeight - 50, saved.top)) + "px"; cv.style.bottom = "auto"; } } } catch {}
   const saveVisionRect = () => { const r = cv.getBoundingClientRect();
-    try { localStorage.setItem("roleplayer-vision-rect", JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); } catch {} };
+    try { localStorage.setItem("roleplayer-vision-rect-" + (typeof current !== "undefined" && current ? current.id : "default") + "", JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); } catch {} };
   cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); drag = { x: e.clientX - r.left, y: e.clientY - r.top }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener("pointermove", (e) => { if (!drag) return; cv.style.left = (e.clientX - drag.x) + "px"; cv.style.top = (e.clientY - drag.y) + "px"; cv.style.right = "auto"; cv.style.bottom = "auto"; });
   cv.addEventListener("pointerup", () => { drag = null; saveVisionRect(); });

@@ -57,11 +57,11 @@ $("#board-close").onclick = () => { $("#board-win").style.display = "none"; $("#
 $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#board-thumb").style.display = "none"; document.body.classList.add("board-open"); };
 (() => {
   const win = $("#board-win"), head = $("#board-head");
-  try { const saved = JSON.parse(localStorage.getItem("roleplayer-board-rect") || "null");
+  try { const saved = JSON.parse(localStorage.getItem("roleplayer-board-rect-" + (typeof current !== "undefined" && current ? current.id : "default") + "") || "null");
     if (saved) { win.style.width = saved.width + "px"; win.style.height = saved.height + "px";
       if (saved.left != null) { win.style.left = Math.max(0, Math.min(innerWidth - 80, saved.left)) + "px"; win.style.right = "auto"; }
       if (saved.top != null) win.style.top = Math.max(0, Math.min(innerHeight - 60, saved.top)) + "px"; } } catch {}
-  const saveRect = () => { const r = win.getBoundingClientRect(); localStorage.setItem("roleplayer-board-rect", JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); };
+  const saveRect = () => { const r = win.getBoundingClientRect(); localStorage.setItem("roleplayer-board-rect-" + (typeof current !== "undefined" && current ? current.id : "default") + "", JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height })); };
   let drag = null;
   head.addEventListener("pointerdown", (e) => { if (e.target.tagName === "BUTTON") return; const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; head.setPointerCapture(e.pointerId); });
   head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; win.style.right = "auto"; });
