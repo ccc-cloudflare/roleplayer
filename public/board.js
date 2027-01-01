@@ -392,6 +392,7 @@ window.executeToolCalls = async function(calls) {
     if (typeof args === "string") { try { args = JSON.parse(args); } catch { args = { cmd: args }; } }
     window.debugLog("tool", "tool call：" + call.name, args);
     if (call.name === "run_terminal") {
+      setStatus("🖥️ 正在使用終端機中，請稍等…");
       if (true) { // 所有角色都可使用終端機
         const out = await window.runTerminal(args.cmd || args.command || "pwd; ls -la");
         results.push({ id: call.id, name: call.name, content: String(out).slice(0, 4000) });
@@ -406,6 +407,7 @@ window.executeToolCalls = async function(calls) {
       const msg = await window.setCharacterAvatar(args.path || args.source || args.file || "");
       results.push({ id: call.id, name: call.name, content: msg });
     } else if (call.name === "write_board") {
+      setStatus("📝 正在使用板書中，請稍等…");
       if (window.plotShownAt && Date.now() - window.plotShownAt < 120000) {
         results.push({ id: call.id, name: call.name, content: "板書已有繪圖成果，不要覆蓋；直接用一句話回覆使用者即可" });
         continue;
