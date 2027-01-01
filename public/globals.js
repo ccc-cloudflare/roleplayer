@@ -38,3 +38,16 @@ window.stopChatWork = function() {
   try { if (typeof ttsCtx !== "undefined" && ttsCtx) { ttsCtx.close(); } } catch {}
   try { window.sending = false; } catch {}
 };
+
+window.QUALITY_PROMPT = [
+  "【品質規則】",
+  "附件：只引用本輪對話中實際出現過的附件/截圖/工具結果。沒有收到檔案就明說「我沒收到檔案」，絕對不要描述不存在的截圖或附件內容，不要把範例情境當成真實上下文。",
+  "不重複：本輪已經做過、說過的事不要重複陳述；連續回覆不要自我重述同一段內容。",
+  "工具錯誤：工具回傳錯誤時先自己診斷、改寫指令重跑，不要把錯誤原樣丟給使用者；真的不行才簡短說明。",
+].join("\n");
+window.attachmentListPrompt = function() {
+  const items = [];
+  if (window.pendingShot) items.push("使用者剛傳了一張截圖（已附在本輪訊息）");
+  if (window.lastShot) items.push("先前有一張截圖可供板書顯示");
+  return "【本輪附件清單】" + (items.length ? items.join("；") : "（無附件，不要提截圖或檔案）");
+};

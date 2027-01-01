@@ -14,6 +14,13 @@ async function speakEdgeFallback(text, voiceName){
 }
 async function speakGeminiTTS(text, voiceName="Kore"){
   if (localStorage.getItem("roleplayer-story-mute") === "1") return true;
+  // 以句為單位切分，避免長回覆 TTS 截斷/結構破損（qa 報告 A2）
+  const sentences = text.split(/(?<=[。！？\n])/).map(x=>x.trim()).filter(Boolean);
+  if (sentences.length > 1 && text.length > 120) {
+    let ok = true;
+    for (const part of sentences) { if (!await speakGeminiTTS(part, voiceName)) ok = false; }
+    return ok;
+  }
   const t0 = Date.now();
   const done = (ok) => { window.debugLog && window.debugLog("info", "TTS 耗時", (Date.now()-t0) + "ms ok=" + ok); return ok; };
   const key = liveKey();
