@@ -641,7 +641,7 @@ window.LEVEL_NAMES = ["未登入", "初級用戶", "中級用戶", "高級用戶
 window.userLevel = () => window.authUser() ? parseInt(localStorage.getItem("roleplay-level") || "1") : 0;
 window.openAuth = async function() {
   const u = window.authUser();
-  if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.__usage = d.usage; window.__limits = d.limits; } } catch {} }
+  if (u) { try { const r = await fetch("/api/auth/me", { headers: window.authHeaders() }); const d = await r.json(); if (d.ok) { localStorage.setItem("roleplay-level", d.level); window.__usage = d.usage; window.__limits = d.limits; window.applyAccountSettings && window.applyAccountSettings(d.settings); window.restoreHistories && window.restoreHistories().then(() => { if (typeof loadHistory === "function") loadHistory(); }); } } catch {} }
   const lv = window.userLevel();
   $("#auth-status").textContent = u ? "目前登入：" + u + "（" + window.LEVEL_NAMES[lv] + "）" + (window.__limits ? "｜今日模型 " + Math.round((window.__usage?.model || 0) / 1000) + "K/" + Math.round(window.__limits.model / 1000) + "K tokens" + "，終端機 " + (window.__usage?.terminal || 0) + "/" + window.__limits.terminal : "") : "未登入：只能看介面，登入後依等級用量使用";
   $("#auth-logout").style.display = u ? "" : "none";
