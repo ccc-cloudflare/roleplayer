@@ -73,7 +73,16 @@ function addMsg(cls, text, scroll = true) {
   }
   const d = document.createElement("div");
   d.className = "msg " + cls;
-  if (cls === "ai") renderMarkdown(d, text); else d.textContent = text;
+  if (cls === "ai") {
+    renderMarkdown(d, text);
+    const cb = document.createElement("button");
+    cb.textContent = "📋"; cb.title = "複製 Markdown";
+    cb.style.cssText = "float:right;background:none;border:none;cursor:pointer;font-size:14px;opacity:.55;padding:0 2px";
+    cb.onclick = async (e) => { e.stopPropagation();
+      try { await navigator.clipboard.writeText(text); cb.textContent = "✅"; setTimeout(() => cb.textContent = "📋", 1200); }
+      catch { cb.textContent = "❌"; } };
+    d.prepend(cb);
+  } else d.textContent = text;
   chatEl.appendChild(d);
   if (scroll) chatEl.scrollTop = chatEl.scrollHeight;
   return d;

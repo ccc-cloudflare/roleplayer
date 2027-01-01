@@ -1,3 +1,23 @@
+
+window.stripMarkdownForSpeech = function(text) {
+  return String(text || "")
+    .replace(/```[\s\S]*?```/g, "程式碼在畫面上。")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/^>\s?/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/^\s*\d+\.\s+/gm, "")
+    .replace(/\|/g, " ")
+    .replace(/^[-=]{3,}$/gm, "")
+    .replace(/\n{2,}/g, "。")
+    .replace(/\n/g, "，")
+    .trim();
+};
 function ttsLog(msg){ try{ const l=JSON.parse(localStorage.getItem("roleplayer-story-log")||"[]"); l.push(new Date().toISOString()+" "+msg); localStorage.setItem("roleplayer-story-log",JSON.stringify(l.slice(-200))); console.log("[story]",msg); }catch{} }
 async function speakEdgeFallback(text, voiceName){
   const parts = text.split(/(?<=[。！？])/).filter(x=>x.trim());
@@ -14,6 +34,7 @@ async function speakEdgeFallback(text, voiceName){
 }
 async function speakGeminiTTS(text, voiceName="Kore"){
   if (localStorage.getItem("roleplayer-story-mute") === "1") return true;
+  text = window.stripMarkdownForSpeech(text); if (!text) return true;
   // 以句為單位切分，避免長回覆 TTS 截斷/結構破損（qa 報告 A2）
   const sentences = text.split(/(?<=[。！？\n])/).map(x=>x.trim()).filter(Boolean);
   if (sentences.length > 1 && text.length > 120) {
