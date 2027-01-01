@@ -624,10 +624,13 @@ window.screenshotWindow = async function(win, label) {
         try {
           await Promise.all([...tmp.querySelectorAll("img")].map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = im.onerror = res; setTimeout(res, 3000); })));
           await new Promise(res => setTimeout(res, 300));
-          // 內容比視窗寬/高時，整份完整截，不要只截一塊
-          tmp.style.width = Math.max(rect.width, tmp.scrollWidth) + "px";
-          await new Promise(res => setTimeout(res, 100));
-          tmp.style.height = Math.max(rect.height, tmp.scrollHeight) + "px";
+          // 只截目前看到的區域：套用 iframe 捲動偏移
+          try {
+            const fdoc = frame.contentDocument;
+            const sx = fdoc ? (fdoc.documentElement.scrollLeft || fdoc.body.scrollLeft || 0) : 0;
+            const sy = fdoc ? (fdoc.documentElement.scrollTop || fdoc.body.scrollTop || 0) : 0;
+            if (sx || sy) { tmp.style.paddingLeft = (16 - sx) + "px"; tmp.style.paddingTop = (12 - sy) + "px"; }
+          } catch {}
           const dataUrl = await window.htmlToImage.toJpeg(tmp, { quality: 0.85, pixelRatio: 1.5, backgroundColor: "#ffffff", style: { position: "static", left: "0", top: "0", transform: "none" } });
           window.stageScreenshot(dataUrl, label);
           return;
