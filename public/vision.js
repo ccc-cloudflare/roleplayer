@@ -26,6 +26,11 @@ buildVisionMenu(); visionLabel("off");
   cv.addEventListener("pointerup", () => { drag = null; saveVisionRect(); });
   const thumb = $("#vision-thumb"); let tdrag = null, tmoved = false;
   const vclose = $("#vision-close");
+  const vshot = document.createElement("button");
+  vshot.textContent = "📸"; vshot.title = "截圖這個視窗";
+  vshot.style.cssText = "position:fixed;z-index:6;display:none;background:#fff;border:1px solid #ccc;border-radius:999px;width:28px;height:28px;font-size:14px;cursor:pointer;padding:0;box-shadow:0 2px 8px #0003";
+  document.body.appendChild(vshot);
+  vshot.onclick = () => window.captureScreenshot();
   const grip = document.createElement("div");
   grip.title = "拖曳調整大小";
   grip.style.cssText = "position:fixed;width:28px;height:28px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#5a7aa8 50%);border-radius:0 0 10px 0;z-index:6;display:none";
@@ -34,7 +39,7 @@ buildVisionMenu(); visionLabel("off");
   grip.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); resizing = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; grip.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
   grip.addEventListener("pointermove", (e) => { if (!resizing) return; cv.style.width = Math.max(100, resizing.w + e.clientX - resizing.x) + "px"; cv.style.height = Math.max(70, resizing.h + e.clientY - resizing.y) + "px"; });
   grip.addEventListener("pointerup", () => { if (!resizing) return; resizing = null; saveVisionRect(); });
-  const syncClose = () => { if (cv.style.display === "none") { vclose.style.display = "none"; grip.style.display = "none"; return; } const r = cv.getBoundingClientRect(); vclose.style.left = (r.right - 10) + "px"; vclose.style.top = (r.top - 10) + "px"; vclose.style.display = ""; grip.style.left = (r.right - 28) + "px"; grip.style.top = (r.bottom - 28) + "px"; grip.style.display = ""; };
+  const syncClose = () => { if (cv.style.display === "none") { vclose.style.display = "none"; grip.style.display = "none"; vshot.style.display = "none"; return; } const r = cv.getBoundingClientRect(); vclose.style.left = (r.right - 10) + "px"; vclose.style.top = (r.top - 10) + "px"; vclose.style.display = ""; grip.style.left = (r.right - 28) + "px"; grip.style.top = (r.bottom - 28) + "px"; grip.style.display = ""; vshot.style.left = (r.right - 44) + "px"; vshot.style.top = (r.top - 10) + "px"; vshot.style.display = ""; };
   setInterval(syncClose, 500);
   vclose.onclick = () => cv.dispatchEvent(new Event("dblclick"));
   thumb.style.touchAction = "none"; thumb.style.cursor = "move";
@@ -136,28 +141,6 @@ window.captureScreenshot = function() {
   const cv = $("#vision-preview");
   if (!vision.camVid && !vision.screenVid) { setStatus("還沒分享畫面，先按眼睛選分享鏡頭或視窗"); return; }
   const dataUrl = cv.toDataURL("image/jpeg", 0.85);
-  window.lastShot = dataUrl; // 留著最近一張截圖，之後說「畫到板書」可直接顯示
-  const b64 = dataUrl.split(",")[1];
-  // 聊天裡顯示縮圖（不存進歷史，避免 localStorage 爆掉）
-  try {
-    const d = document.createElement("div"); d.className = "msg user";
-    d.innerHTML = "📸 截圖<br>";
-    const img = document.createElement("img"); img.src = dataUrl;
-    img.style.cssText = "max-width:240px;border-radius:10px;display:block;margin-top:4px";
-    d.appendChild(img); chatEl.appendChild(d); chatEl.scrollTop = chatEl.scrollHeight;
-  } catch {}
-  window.debugLog && window.debugLog("input", "截圖送給 AI", Math.round(b64.length * 3 / 4 / 1024) + " KB");
-  if (live && live.ws.readyState === 1) {
-    live.ws.send(JSON.stringify({ realtimeInput: { video: { data: b64, mimeType: "image/jpeg" } } }));
-    live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角剛按了截圖按鈕，上一張就是截圖。請看截圖內容回應主角，只描述真的看到的，不要編造）" } }));
-    setStatus("📸 截圖已送給 AI");
-    return;
-  }
-  // 文字模式：附在下一則訊息送出，並自動送一句預設問題
-  window.pendingShot = dataUrl;
-  const box = $("#text");
-  if (box && !box.value.trim()) box.value = "請看這張截圖，告訴我你看到什麼。";
-  setStatus("📸 截圖已附上，送出中…");
-  sendText();
+  window.stageScreenshot(dataUrl, "分享畫面");
 };
 (() => { const b = $("#shot-btn"); if (b) b.onclick = () => window.captureScreenshot(); })();

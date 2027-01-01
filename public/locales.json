@@ -529,7 +529,9 @@
   "繪圖結果": "繪圖結果",
   "打開終端機": "打開終端機",
   "互動資訊": "互動資訊",
-  "截圖送給 AI": "截圖送給 AI"
+  "截圖送給 AI": "截圖送給 AI",
+  "截圖這個視窗": "截圖這個視窗",
+  "送給 AI": "送給 AI"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1171,7 +1173,9 @@
   "繪圖結果": "绘图结果",
   "打開終端機": "打开终端",
   "互動資訊": "互动信息",
-  "截圖送給 AI": "截图送给 AI"
+  "截圖送給 AI": "截图送给 AI",
+  "截圖這個視窗": "截图这个窗口",
+  "送給 AI": "送给 AI"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1813,7 +1817,9 @@
   "繪圖結果": "Plot result",
   "打開終端機": "Open terminal",
   "互動資訊": "Interaction info",
-  "截圖送給 AI": "Screenshot to AI"
+  "截圖送給 AI": "Screenshot to AI",
+  "截圖這個視窗": "Screenshot this window",
+  "送給 AI": "Send to AI"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2455,6 +2461,8 @@
   "繪圖結果": "Résultat du tracé",
   "打開終端機": "Ouvrir le terminal",
   "互動資訊": "Infos d'interaction",
-  "截圖送給 AI": "Capture pour l'IA"
+  "截圖送給 AI": "Capture pour l'IA",
+  "截圖這個視窗": "Capturer cette fenêtre",
+  "送給 AI": "Envoyer à l'IA"
  }
 }

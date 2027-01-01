@@ -12,6 +12,7 @@ $("#board-go").onclick = () => { let u = $("#board-url").value.trim(); if (!u) r
 $("#board-url").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) $("#board-go").click(); });
 $("#board-share").onclick = () => { visionLabel("screen"); setVision("screen"); };
 $("#board-min").onclick = () => { $("#board-win").style.display = "none"; $("#board-thumb").style.display = ""; document.body.classList.remove("board-open"); };
+const _bs = $("#board-shot"); if (_bs) _bs.onclick = () => window.screenshotWindow($("#board-win"), "板書");
 $("#board-close").onclick = () => { $("#board-win").style.display = "none"; $("#board-thumb").style.display = ""; document.body.classList.remove("board-open"); };
 $("#board-thumb").onclick = () => { $("#board-win").style.display = "flex"; $("#board-thumb").style.display = "none"; document.body.classList.add("board-open"); };
 (() => {
@@ -70,6 +71,7 @@ window.ensureTermWin = function() {
   win.style.cssText = "display:none;position:fixed;left:12px;top:64px;width:min(460px,92vw);height:45vh;min-width:220px;min-height:140px;max-width:96vw;max-height:85vh;background:#10151c;border:1px solid #33404f;border-radius:14px;box-shadow:0 8px 28px #0003;z-index:8;overflow:hidden;flex-direction:column";
   win.innerHTML = '<div id="term-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#2b3542,#1d2530);color:#fff;cursor:move;touch-action:none;flex:none"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖥️ 終端機</span><button id="term-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div><pre id="term-body" style="overflow:auto;padding:12px 14px;flex:1;margin:0;color:#d7e3f2;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></pre>';
   document.body.appendChild(win);
+  win.querySelector("#term-shot").onclick = () => window.screenshotWindow(win, "終端機");
   win.querySelector("#term-close").onclick = () => { win.style.display = "none"; };
   const head = win.querySelector("#term-head");
   let drag = null;
@@ -399,7 +401,7 @@ window.ensureDebugWin = function() {
     + '<button id="debug-copy" title="複製全部" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">📋</button>'
     + '<button id="debug-download" title="下載" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">⬇️</button>'
     + '<button id="debug-clear" title="清除" style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:0 4px">🗑️</button>'
-    + '<button id="debug-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>'
+    + '<button id="debug-shot" title="截圖這個視窗" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">📸</button><button id="debug-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>'
     + '<div id="debug-body" style="overflow:auto;padding:10px 12px;flex:1;font-size:13px;line-height:1.55"></div>';
   document.body.appendChild(win);
   const head = win.querySelector("#debug-head");
@@ -408,6 +410,7 @@ window.ensureDebugWin = function() {
   head.addEventListener("pointermove", (e) => { if (!drag) return; win.style.left = Math.max(0, Math.min(innerWidth - 80, e.clientX - drag.dx)) + "px"; win.style.top = Math.max(0, Math.min(innerHeight - 60, e.clientY - drag.dy)) + "px"; win.style.right = "auto"; });
   head.addEventListener("pointerup", () => { if (drag) window.saveWinRect(win, "roleplayer-debug-rect"); drag = null; });
   window.makeResizable(win, "roleplayer-debug-rect");
+  win.querySelector("#debug-shot").onclick = () => window.screenshotWindow(win, "互動資訊");
   win.querySelector("#debug-close").onclick = () => { win.style.display = "none"; };
   win.querySelector("#debug-filter").onchange = () => window.renderDebug();
   win.querySelector("#debug-clear").onclick = () => { window.__debugEntries = []; localStorage.removeItem("roleplayer-debug-log"); window.renderDebug(); };
@@ -451,3 +454,63 @@ window.addEventListener("error", (e) => window.debugLog("error", "頁面錯誤",
 window.addEventListener("unhandledrejection", (e) => window.debugLog("error", "未處理的 Promise 錯誤", String(e.reason && e.reason.message || e.reason || "")));
 
 $("#debug-thumb").onclick = () => window.toggleDebug();
+
+// 視窗截圖：截完先暫存縮圖，使用者按「送給 AI」才送出
+window.stageScreenshot = function(dataUrl, label) {
+  window.stagedShot = dataUrl;
+  window.lastShot = dataUrl;
+  let bar = document.getElementById("shot-stage");
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "shot-stage";
+    bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #b8cce4;border-radius:14px;box-shadow:0 6px 24px #0004;padding:8px 12px";
+    bar.innerHTML = '<img id="shot-stage-img" style="height:56px;border-radius:8px;display:block">'
+      + '<span id="shot-stage-label" style="font-size:14px;color:#33507e"></span>'
+      + '<button id="shot-send" style="background:linear-gradient(135deg,#5a7aa8,#4a6a98);color:#fff;border:none;border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer">送給 AI</button>'
+      + '<button id="shot-cancel" style="background:none;border:1px solid #b8cce4;color:#33507e;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer">取消</button>';
+    document.body.appendChild(bar);
+    bar.querySelector("#shot-send").onclick = () => window.sendStagedScreenshot();
+    bar.querySelector("#shot-cancel").onclick = () => { window.stagedShot = null; bar.style.display = "none"; setStatus("截圖已取消，沒有送給 AI"); };
+  }
+  bar.querySelector("#shot-stage-img").src = dataUrl;
+  bar.querySelector("#shot-stage-label").textContent = "📸 " + (label || "截圖");
+  bar.style.display = "flex";
+  setStatus("📸 已截圖，按「送給 AI」才會送出");
+};
+window.sendStagedScreenshot = function() {
+  const dataUrl = window.stagedShot;
+  if (!dataUrl) return;
+  window.stagedShot = null;
+  const bar = document.getElementById("shot-stage"); if (bar) bar.style.display = "none";
+  const b64 = dataUrl.split(",")[1];
+  try {
+    const d = document.createElement("div"); d.className = "msg user";
+    d.innerHTML = "📸 截圖<br>";
+    const img = document.createElement("img"); img.src = dataUrl;
+    img.style.cssText = "max-width:240px;border-radius:10px;display:block;margin-top:4px";
+    d.appendChild(img); chatEl.appendChild(d); chatEl.scrollTop = chatEl.scrollHeight;
+  } catch {}
+  window.debugLog && window.debugLog("input", "截圖送給 AI", Math.round(b64.length * 3 / 4 / 1024) + " KB");
+  if (live && live.ws.readyState === 1) {
+    live.ws.send(JSON.stringify({ realtimeInput: { video: { data: b64, mimeType: "image/jpeg" } } }));
+    live.ws.send(JSON.stringify({ realtimeInput: { text: "（系統訊息：主角剛送了一張截圖給你。請看截圖內容回應主角，只描述真的看到的，不要編造）" } }));
+    setStatus("📸 截圖已送給 AI");
+    return;
+  }
+  window.pendingShot = dataUrl;
+  const box = $("#text");
+  if (box && !box.value.trim()) box.value = "請看這張截圖，告訴我你看到什麼。";
+  setStatus("📸 截圖已附上，送出中…");
+  sendText();
+};
+window.screenshotWindow = async function(win, label) {
+  if (!win) return;
+  setStatus("📸 截圖中…");
+  try {
+    if (!window.htmlToImage) throw new Error("截圖元件未載入");
+    const dataUrl = await window.htmlToImage.toJpeg(win, { quality: 0.85, pixelRatio: 1.5 });
+    window.stageScreenshot(dataUrl, label);
+  } catch (e) {
+    window.debugLog && window.debugLog("error", "視窗截圖失敗 " + label, String(e && e.message || e));
+    setStatus("截圖失敗：" + (e && e.message || e));
+  }
+};
