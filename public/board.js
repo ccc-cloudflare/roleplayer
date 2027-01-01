@@ -770,6 +770,6 @@ window.loadBoardHistFor = function(id) {
     window.boardHist = saved.slice(-6);
     window.boardHistIdx = window.boardHist.length - 1;
     window.updateBoardNav();
-    if (saved.length) window.renderBoardHist();
+    if (saved.length) window.renderBoardHist(); else { const el = document.querySelector("#board-content"); if (el) el.innerHTML = ""; const ti = document.querySelector("#board-title"); if (ti) ti.textContent = "📝 板書"; }
   } catch {}
 };
