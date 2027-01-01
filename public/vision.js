@@ -121,6 +121,7 @@ window.captureScreenshot = function() {
   const cv = $("#vision-preview");
   if (!vision.camVid && !vision.screenVid) { setStatus("還沒分享畫面，先按眼睛選分享鏡頭或視窗"); return; }
   const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+  window.lastShot = dataUrl; // 留著最近一張截圖，之後說「畫到板書」可直接顯示
   const b64 = dataUrl.split(",")[1];
   // 聊天裡顯示縮圖（不存進歷史，避免 localStorage 爆掉）
   try {

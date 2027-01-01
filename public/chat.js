@@ -14,6 +14,17 @@ async function sendText() {
   if (!key) { setStatus("先填 Gemini key（⚙️ 設定）"); openSettings(); return; }
   sending = true; setStatus(current.name + " 輸入中…");
   window.wantBoard = /板書|版書/.test(text);
+  // 最近截圖直接上板書：程式顯示，不叫模型重演歷史指令找照片
+  if (window.wantBoard && /照片|截圖|這張|圖片|圖/.test(text) && window.lastShot && !/畫|改|變|生成|做成|並排|加上|寫/.test(text.replace(/畫在|畫到|畫上/g, ""))) {
+    showBoard("截圖", "![截圖](" + window.lastShot + ")");
+    const reply = "好了，照片在板書上了。";
+    addMsg("ai", reply); history.push({ role: "assistant", content: reply }); saveHistory(); setStatus("");
+    window.wantBoard = false; sending = false;
+    if (localStorage.getItem("roleplayer-story-mute") !== "1") await speakGeminiTTS(reply, localStorage.getItem("roleplayer-voice-" + current.id) || current.voice);
+    return;
+  }
+  // 要加工照片時，把最近截圖重新附給模型看，不要讓它去歷史裡找
+  if (/照片|截圖|這張/.test(text) && window.lastShot && !window.pendingShot) window.pendingShot = window.lastShot;
   if (current.id === "story-group") {
     try {
       const storyId = localStorage.getItem("roleplayer-story-id") || "castle";
@@ -78,7 +89,7 @@ async function sendText() {
     if (localStorage.getItem("roleplayer-provider") && localStorage.getItem("roleplayer-provider") !== "gemini") {
       const prov = localStorage.getItem("roleplayer-provider");
       const tm = localStorage.getItem("roleplayer-text-model-name") || (prov === "minimax" ? "MiniMax-M3.1-Flash" : "z-ai/glm-5.3-flash");
-      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
+      const sys = "你正在扮演「" + current.name + "」。" + scenarioText() + "\n" + attrsPrompt() + (current.id === "computer-expert" ? "\n" + TERMINAL_PROMPT : "") + "\n只輸出你說出口的話，短句，不要括號旁白。只做使用者這一次的要求，不要重複執行歷史紀錄裡以前做過的任務或指令，除非使用者明確要求再做一次。你有板書工具 write_board！使用者說板書/版書/畫上去時，直接呼叫 write_board 工具，系統會自動顯示在板書視窗；不能呼叫工具時才用 <board topic=\"主題\">內容</board> 輸出要寫的內容（圖表用 SVG），系統會顯示在板書上；標籤外只寫一兩句溝通短句，不要念出板書內容，不要輸出任何原生工具標記。絕對不要說沒有工具、不要叫使用者開啟、不要解釋。";
       const msgs = [{ role: "system", content: sys }].concat(history.slice(-20).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })));
       if (window.pendingShot && msgs.length > 1) { const last = msgs[msgs.length - 1]; last.content = [{ type: "text", text: String(last.content) }, { type: "image_url", image_url: { url: window.pendingShot } }]; window.pendingShot = null; }
       const tools = [];
