@@ -593,7 +593,7 @@ window.screenshotWindow = async function(win, label) {
         doc.querySelectorAll("*").forEach(n => { [...n.attributes].forEach(a => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }); });
         const tmp = document.createElement("div"); tmp.id = "board-shot-tmp";
         const rect = frame.getBoundingClientRect();
-        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:border-box";
+        tmp.style.cssText = "position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:9999;overflow:hidden;box-shadow:0 8px 32px #0006;width:" + rect.width + "px;height:" + rect.height + "px;background:#fff;box-sizing:content-box;padding:12px 16px";
         let styleText = [...doc.querySelectorAll("style")].map(n => n.textContent).join("\n");
         styleText = styleText
           .replace(/([\d.]+)vmin/g, (m, n) => (parseFloat(n) * Math.min(rect.width, rect.height) / 100) + "px")
