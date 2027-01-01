@@ -244,7 +244,19 @@ async function sendText(preset) { window.recBase = "";
             const files = (d.out || "").trim().split("\n").filter(Boolean);
             const seen = JSON.parse(localStorage.getItem("roleplayer-channel-seen") || "[]");
             const fresh = files.filter(f => !seen.includes(f) && !f.startsWith(current.id));
-            if (fresh.length) setStatus("📬 有角色直連訊息：" + fresh.join(", ") + "（切換到該角色查看）");
+            if (fresh.length) {
+              const target = fresh[0].replace(/\.md$/, "");
+              setStatus("📬 角色直連：" + current.name + " 傳訊息給 " + target + "，喚醒中…");
+              window.debugLog && window.debugLog("info", "角色直連喚醒", fresh.join(", "));
+              // 喚醒：切換到目標角色並把信件內容送給她
+              fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json", ...window.authHeaders() },
+                body: JSON.stringify({ cmd: "cat /workspace/context/shared/agent_channel/" + fresh[0] }) })
+                .then(r => r.json()).then(d2 => {
+                  const letter = (d2.out || "").slice(0, 2000);
+                  if (typeof switchCharacter === "function") switchCharacter(target);
+                  setTimeout(() => sendText("（系統喚醒：你收到一封角色直連信件，請讀完回應，必要時用 agent_channel 回信）\n" + letter), 800);
+                }).catch(() => {});
+            }
             localStorage.setItem("roleplayer-channel-seen", JSON.stringify([...seen, ...files].slice(-50)));
           }).catch(() => {});
       }
