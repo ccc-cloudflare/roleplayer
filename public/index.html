@@ -293,7 +293,7 @@ const lang2=document.querySelector("#lang2");if(lang2){lang2.value=langSel.value
   });
   let pianoOn=false;
   document.getElementById("piano-toggle").onclick=()=>{ pianoOn=!pianoOn; window.updatePiano(); };
-  window.updatePiano=()=>{ const isPiano=(typeof current!=="undefined"&&current.id==="piano-teacher"&&document.body.dataset.mode==="fn");
+  window.updatePiano=()=>{ const isPiano=(typeof current!=="undefined"&&current.id==="piano-teacher"&&document.getElementById("chat").style.display!=="none");
     document.getElementById("piano-toggle").style.display=isPiano?"":"none";
     document.getElementById("piano").style.display=(isPiano&&pianoOn)?"":"none"; };
   setInterval(window.updatePiano,600);
