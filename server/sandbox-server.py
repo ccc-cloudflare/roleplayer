@@ -49,7 +49,7 @@ class H(BaseHTTPRequestHandler):
 
     DEFAULT_LIMITS = {0: {"model": 0, "terminal": 0}, 1: {"model": 100000, "terminal": 50},
               2: {"model": 500000, "terminal": 200}, 3: {"model": 2000000, "terminal": 1000},
-              4: {"model": 1000000, "terminal": 1000}}
+              4: {"model": 100000000, "terminal": 100000}}
     def limits(self):
         c = db()
         c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
