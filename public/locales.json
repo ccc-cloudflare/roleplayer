@@ -543,7 +543,8 @@
   "登出": "登出",
   "測試員": "測試員",
   "實測系統寫除錯報告": "實測系統寫除錯報告",
-  "複製 Markdown": "複製 Markdown"
+  "複製 Markdown": "複製 Markdown",
+  "用 Google 登入": "用 Google 登入"
  },
  "zh-CN": {
   "日常生活": "日常生活",
@@ -1199,7 +1200,8 @@
   "登出": "登出",
   "測試員": "测试员",
   "實測系統寫除錯報告": "实测系统写除错报告",
-  "複製 Markdown": "复制 Markdown"
+  "複製 Markdown": "复制 Markdown",
+  "用 Google 登入": "用 Google 登录"
  },
  "en": {
   "日常生活": "Daily Life",
@@ -1855,7 +1857,8 @@
   "登出": "Logout",
   "測試員": "QA Tester",
   "實測系統寫除錯報告": "Test the system, write debug reports",
-  "複製 Markdown": "Copy Markdown"
+  "複製 Markdown": "Copy Markdown",
+  "用 Google 登入": "Sign in with Google"
  },
  "fr": {
   "日常生活": "Vie quotidienne",
@@ -2511,6 +2514,7 @@
   "登出": "Déconnexion",
   "測試員": "Testeur",
   "實測系統寫除錯報告": "Tester le système, rapports de débogage",
-  "複製 Markdown": "Copier le Markdown"
+  "複製 Markdown": "Copier le Markdown",
+  "用 Google 登入": "Se connecter avec Google"
  }
 }

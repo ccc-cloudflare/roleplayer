@@ -394,8 +394,9 @@ export default {
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname.startsWith("/api/auth/")) {
-      const sub = url.pathname.slice(4);
-      const r = await fetch("http://127.0.0.1:8798" + sub, { method: request.method, headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body: request.method === "POST" ? await request.text() : undefined });
+      const sub = url.pathname.slice(4) + url.search;
+      const r = await fetch("http://127.0.0.1:8798" + sub, { method: request.method, redirect: "manual", headers: { "content-type": "application/json", authorization: request.headers.get("authorization") || "" }, body: request.method === "POST" ? await request.text() : undefined });
+      if (r.status >= 300 && r.status < 400) return new Response(null, { status: r.status, headers: { location: r.headers.get("location") || "/" } });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/upload" && request.method === "POST") {

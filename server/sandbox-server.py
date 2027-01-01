@@ -1,6 +1,7 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import subprocess, json, re, sqlite3, hashlib, secrets, os
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
+import urllib.request, urllib.parse
 
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
          ".gif": "image/gif", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8"}
@@ -115,8 +116,65 @@ class H(BaseHTTPRequestHandler):
             data = {"out": str(e)}
         return self.send_json(200, data)
 
+
+    def google_cfg(self):
+        try:
+            with open(os.path.expanduser("~/roleplay-google.json")) as f: return json.load(f)
+        except Exception:
+            return None
+    def redirect(self, loc):
+        self.send_response(302); self.send_header("location", loc); self.end_headers()
+    def google_login(self):
+        cfg = self.google_cfg()
+        if not cfg: return self.send_json(500, {"ok": False, "error": "Google 登錄尚未設定"})
+        q = urllib.parse.urlencode({"client_id": cfg["client_id"],
+            "redirect_uri": "https://roleplay.rucloud.cc/api/auth/google/callback",
+            "response_type": "code", "scope": "openid email profile", "prompt": "select_account"})
+        return self.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + q)
+    def google_callback(self):
+        cfg = self.google_cfg()
+        if not cfg: return self.send_json(500, {"ok": False, "error": "Google 登錄尚未設定"})
+        code = (parse_qs(urlparse(self.path).query).get("code") or [""])[0]
+        try:
+            data = urllib.parse.urlencode({"code": code, "client_id": cfg["client_id"],
+                "client_secret": cfg["client_secret"],
+                "redirect_uri": "https://roleplay.rucloud.cc/api/auth/google/callback",
+                "grant_type": "authorization_code"}).encode()
+            tok = json.loads(urllib.request.urlopen(urllib.request.Request(
+                "https://oauth2.googleapis.com/token", data=data), timeout=30).read())
+            req = urllib.request.Request("https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"authorization": "Bearer " + tok["access_token"]})
+            info = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        except Exception as e:
+            return self.redirect("https://roleplay.rucloud.cc/#google-error=" + quote(str(e)[:120]))
+        email = (info.get("email") or "").lower()
+        base = re.sub(r"[^a-z0-9_.-]", "_", email.split("@")[0])[:28] or "google"
+        c = db(); username = base; i = 1
+        while True:
+            row = c.execute("SELECT settings FROM users WHERE username=?", (username,)).fetchone()
+            if not row:
+                salt = secrets.token_hex(16)
+                c.execute("INSERT INTO users(username,salt,pw,settings) VALUES(?,?,?,?)",
+                          (username, salt, pw_hash(salt, secrets.token_hex(16)),
+                           json.dumps({"email": email, "google": True})))
+                break
+            try:
+                if json.loads(row[0] or "{}").get("email") == email: break
+            except Exception: pass
+            i += 1; username = base + str(i)
+        token = secrets.token_hex(32)
+        c.execute("INSERT INTO sessions(token,username) VALUES(?,?)", (token, username))
+        c.commit(); c.close()
+        for d in ("inbox", "plots", "context/shared", "logs", "avatars"):
+            subprocess.run(["docker", "exec", "roleplayer-sandbox", "mkdir", "-p",
+                            user_dir(username) + "/" + d], capture_output=True, timeout=30)
+        return self.redirect("https://roleplay.rucloud.cc/#google-token=" + token + "&user=" + quote(username))
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/auth/google":
+            return self.google_login()
+        if path == "/auth/google/callback":
+            return self.google_callback()
         if path == "/auth/me":
             u = self.auth_user()
             if not u:

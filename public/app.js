@@ -608,3 +608,15 @@ window.openAuth = function() {
   $("#auth-logout").style.display = u ? "" : "none";
   $("#auth-dialog").showModal();
 };
+
+(() => {
+  const m = location.hash.match(/google-token=([a-f0-9]+)&user=([^&]+)/);
+  if (m) {
+    localStorage.setItem("roleplay-token", m[1]);
+    localStorage.setItem("roleplay-user", decodeURIComponent(m[2]));
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => location.reload(), 300);
+  }
+  const g = document.querySelector("#auth-google");
+  if (g) g.onclick = () => { location.href = "/api/auth/google"; };
+})();
