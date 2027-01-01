@@ -525,6 +525,7 @@ $("#live-call").onclick = () => {
   live ? (stopLive(), setStatus("📞 已掛斷")) : startLive();
 };
 
+try { $("#text").addEventListener("input", () => { window.recBase = $("#text").value; }); } catch {}
 try { const _rm = $("#rec-mode-btn"); const _upd = () => { const c = localStorage.getItem("roleplayer-rec-confirm") === "1"; _rm.textContent = c ? "✏️" : "🚀"; _rm.title = c ? "語音辨識：先填輸入框確認（點我切換自動送出）" : "語音辨識：自動送出（點我切換先確認）"; }; _upd(); _rm.onclick = () => { const c = localStorage.getItem("roleplayer-rec-confirm") === "1"; localStorage.setItem("roleplayer-rec-confirm", c ? "0" : "1"); _upd(); setStatus(c ? "🚀 語音辨識：自動送出" : "✏️ 語音辨識：先填輸入框，確認後送出"); }; } catch {}
 const mainEls = () => document.querySelectorAll("body > *:not(#scenarios-page):not(script):not(dialog):not(header)");
 function showScenariosPage() { setHashState("scenarios");
