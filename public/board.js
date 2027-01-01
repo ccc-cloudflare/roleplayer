@@ -568,8 +568,29 @@ window.refreshInbox = async function() {
       const parts = line.trim().split(/\s+/);
       const name = parts.slice(8).join(" "), size = parts[4];
       const row = document.createElement("div");
-      row.style.cssText = "padding:5px 0;border-bottom:1px solid #e3ecf7;word-break:break-all";
-      row.textContent = "📄 " + name + "（" + Math.round(size / 1024) + " KB）";
+      row.style.cssText = "display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #e3ecf7";
+      const label = document.createElement("span");
+      label.style.cssText = "flex:1;word-break:break-all";
+      label.textContent = "📄 " + name + "（" + Math.round(size / 1024) + " KB）";
+      const ren = document.createElement("button"); ren.textContent = "✏️"; ren.title = "重新命名";
+      ren.style.cssText = "background:none;border:none;cursor:pointer;font-size:15px;padding:2px 4px";
+      ren.onclick = async () => {
+        const nn = prompt("重新命名", name);
+        if (!nn || nn === name) return;
+        const clean = nn.replace(/[^\w.\-\u4e00-\u9fff]+/g, "_");
+        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "mv '/workspace/inbox/" + name.replace(/'/g, "") + "' '/workspace/inbox/" + clean + "'" }) });
+        setStatus("📦 已重新命名：" + clean);
+        window.refreshInbox();
+      };
+      const del = document.createElement("button"); del.textContent = "🗑️"; del.title = "刪除";
+      del.style.cssText = "background:none;border:none;cursor:pointer;font-size:15px;padding:2px 4px";
+      del.onclick = async () => {
+        if (!confirm("刪除傳送盒裡的「" + name + "」？")) return;
+        await fetch("/api/terminal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "rm -f '/workspace/inbox/" + name.replace(/'/g, "") + "'" }) });
+        setStatus("📦 已刪除：" + name);
+        window.refreshInbox();
+      };
+      row.appendChild(label); row.appendChild(ren); row.appendChild(del);
       list.appendChild(row);
     }
   } catch { list.textContent = "（讀不到傳送盒清單）"; }
