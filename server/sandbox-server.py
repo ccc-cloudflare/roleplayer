@@ -224,7 +224,7 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("content-length", 0))
         body = json.loads(self.rfile.read(n) or b"{}")
         cmd = rewrite(re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), str(body.get("cmd", ""))[:20000]), u)
-        full = "mkdir -p {d}/inbox {d}/plots {d}/context/shared {d}/logs {d}/avatars && cd {d} && HOME={d} sh -c ".format(d=user_dir(u)) + json.dumps(cmd)
+        full = "mkdir -p {d}/inbox {d}/plots {d}/context/shared {d}/logs {d}/avatars && cd {d} && HOME={d} sh".format(d=user_dir(u))
         def plot_mtimes():
             try:
                 o = subprocess.run(["docker", "exec", "roleplayer-sandbox", "sh", "-c",
@@ -235,8 +235,8 @@ class H(BaseHTTPRequestHandler):
                 return {}
         before_plots = plot_mtimes()
         try:
-            out = subprocess.run(["docker", "exec", "roleplayer-sandbox", "sh", "-c", full],
-                                 capture_output=True, text=True, timeout=120)
+            out = subprocess.run(["docker", "exec", "-i", "roleplayer-sandbox", "sh", "-c", full],
+                                 input=cmd, capture_output=True, text=True, timeout=120)
             data = {"out": (out.stdout + out.stderr)[-20000:]}
             after_plots = plot_mtimes()
             changed = [p for p, m in after_plots.items() if before_plots.get(p) != m]
