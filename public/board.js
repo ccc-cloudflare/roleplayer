@@ -537,7 +537,7 @@ window.ensureInboxWin = function() {
   win.innerHTML = '<div id="inbox-head" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(90deg,#5a7aa8,#4a6a98);color:#fff;cursor:move;touch-action:none;flex:none">'
     + '<span style="flex:1;font-size:15px">📦 傳送盒（/workspace/inbox）</span>'
     + '<button id="inbox-close" title="關閉" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px">✕</button></div>'
-    + '<div id="inbox-drop" style="margin:12px;padding:22px 12px;border:2px dashed #b8cce4;border-radius:12px;text-align:center;color:#5a7aa8;font-size:15px;cursor:pointer">把檔案拖到這裡，或點我選檔案<br><span style="font-size:12px">傳到 Docker 主機，AI 可以直接取用</span></div>'
+    + '<div id="inbox-drop" style="margin:12px;padding:22px 12px;border:2px dashed #b8cce4;border-radius:12px;text-align:center;color:#5a7aa8;font-size:15px;cursor:pointer">把檔案拖到這裡、點我選檔案，或直接貼上（Ctrl+V / Cmd+V）<br><span style="font-size:12px">傳到 Docker 主機，AI 可以直接取用</span></div>'
     + '<input id="inbox-file" type="file" multiple style="display:none">'
     + '<div id="inbox-list" style="flex:1;overflow:auto;padding:0 14px 12px;font-size:14px;color:#33507e"></div>';
   document.body.appendChild(win);
@@ -588,4 +588,25 @@ window.uploadToInbox = async function(file) {
     window.refreshInbox();
   } catch (e) { setStatus("傳送失敗：" + e.message); }
 };
+// 傳送盒貼上：視窗開著時 Ctrl+V / Cmd+V，圖片/檔案/文字直接上傳
+document.addEventListener("paste", (e) => {
+  const win = document.getElementById("inbox-win");
+  if (!win || win.style.display !== "flex") return;
+  const items = [...(e.clipboardData?.items || [])];
+  const files = items.filter(i => i.kind === "file").map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) {
+    e.preventDefault();
+    for (const f of files) {
+      const name = f.name && f.name !== "image.png" ? f.name : "paste-" + new Date().toISOString().replace(/[:.]/g, "-") + "." + ((f.type.split("/")[1] || "bin").replace("jpeg", "jpg"));
+      window.uploadToInbox(new File([f], name, { type: f.type }));
+    }
+    return;
+  }
+  const text = e.clipboardData?.getData("text/plain");
+  if (text && text.trim()) {
+    e.preventDefault();
+    const name = "paste-" + new Date().toISOString().replace(/[:.]/g, "-") + ".txt";
+    window.uploadToInbox(new File([text], name, { type: "text/plain" }));
+  }
+});
 (() => { const b = document.getElementById("inbox-thumb"); if (b) b.onclick = () => { const w = window.ensureInboxWin(); const open = w.style.display !== "flex"; w.style.display = open ? "flex" : "none"; if (open) window.refreshInbox(); }; })();
